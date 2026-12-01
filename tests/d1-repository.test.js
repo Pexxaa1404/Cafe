@@ -162,3 +162,68 @@ test('SQL D1 Repository: Uang Muka (UM) Mingguan vs Belanja Stok + Bahan Operasi
   assert.equal(rekap.qrisMatrix.barisPelanggan[0].nama, 'MBA RATIH');
   assert.equal(rekap.qrisMatrix.barisPelanggan[0].total, 30000);
 });
+
+test('SQL D1 Repository: Tambah Menu Baru, Cegah Duplikat, Edit Harga Paket, dan Nonaktifkan Menu', async () => {
+  const repo = initDatabase(':memory:');
+
+  // 1. Tambah menu baru Es Kopi Susu Gula Aren (stok awal 15, tercatat belanja hari ini)
+  const baru = await repo.simpanProdukBaruAtauEdit({
+    namaProduk: 'Es Kopi Susu Gula Aren',
+    kategori: 'Reguler - Lunch',
+    vendor: 'DAPUR',
+    hargaBeli: 8000,
+    hargaJual: 12000,
+    isiPaket: 2,
+    hargaPaket: 22000,
+    stokAwal: 15,
+    catatBelanjaHariIni: true
+  });
+  assert.equal(baru.ok, true);
+  assert.match(baru.kode, /^LNC-\d+/);
+
+  // 2. Cegah input menu duplikat dengan nama & vendor yang sama persis
+  await assert.rejects(
+    () => repo.simpanProdukBaruAtauEdit({
+      namaProduk: 'es kopi susu gula aren',
+      kategori: 'Reguler - Lunch',
+      vendor: 'dapur',
+      hargaBeli: 8000,
+      hargaJual: 12000
+    }),
+    /sudah terdaftar/
+  );
+
+  // 3. Edit harga jual & stok menu
+  await repo.simpanProdukBaruAtauEdit({
+    kode: baru.kode,
+    namaProduk: 'Es Kopi Susu Gula Aren',
+    kategori: 'Reguler - Lunch',
+    vendor: 'DAPUR',
+    hargaBeli: 8000,
+    hargaJual: 13000,
+    isiPaket: 2,
+    hargaPaket: 24000,
+    stokAwal: 20
+  });
+
+  let cek = await repo.ambilDataAwal();
+  const item = cek.produk.find(p => p.Kode === baru.kode);
+  assert.equal(item.Harga_Jual, 13000);
+  assert.equal(item.Stok_Saat_Ini, 20);
+
+  // 4. Nonaktifkan / hapus menu dari daftar kasir
+  await repo.hapusProduk({ kode: baru.kode });
+  cek = await repo.ambilDataAwal();
+  assert.equal(cek.produk.find(p => p.Kode === baru.kode), undefined);
+
+  // 5. Jika ditambahkan ulang nanti, otomatis aktif kembali dengan kode yang sama
+  const aktifLagi = await repo.simpanProdukBaruAtauEdit({
+    namaProduk: 'Es Kopi Susu Gula Aren',
+    kategori: 'Reguler - Lunch',
+    vendor: 'DAPUR',
+    hargaBeli: 8500,
+    hargaJual: 13000,
+    stokAwal: 10
+  });
+  assert.equal(aktifLagi.kode, baru.kode);
+});

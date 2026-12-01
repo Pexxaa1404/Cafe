@@ -616,30 +616,50 @@ function createRepository(db) {
     },
 
     /**
-     * Menambah atau memperbarui produk / bahan baku operasional.
+     * Menambah atau memperbarui produk / menu jualan / bahan baku operasional.
      */
     async simpanProdukBaruAtauEdit(data) {
       const namaClean = String(data.namaProduk || '').trim().toUpperCase();
-      if (!namaClean) throw new Error('Nama produk wajib diisi.');
+      if (!namaClean) throw new Error('Nama menu / produk wajib diisi.');
 
       const kategori = String(data.kategori || 'Reguler - Lunch');
       const tipeStok = kategori.includes('Operasional') ? 'OPERASIONAL'
         : kategori.includes('Persediaan') ? 'STOK'
         : kategori.includes('Konsinyasi') ? 'KONSINYASI' : 'HARIAN';
-      const vendor = String(data.vendor || 'SYIFA').trim().toUpperCase();
+      const vendor = String(data.vendor || 'SYIFA').trim().toUpperCase() || '-';
       const hb = Math.max(0, Math.round(Number(data.hargaBeli) || 0));
-      const hj = Math.max(0, Math.round(Number(data.hargaJual) || 0));
-      const isiPaket = data.isiPaket ? Math.floor(Number(data.isiPaket)) : null;
-      const hargaPaket = data.hargaPaket ? Math.round(Number(data.hargaPaket)) : null;
+      const hj = tipeStok === 'OPERASIONAL' ? 0 : Math.max(0, Math.round(Number(data.hargaJual) || 0));
+      if (tipeStok !== 'OPERASIONAL' && hj <= 0) {
+        throw new Error('Harga jual satuan wajib diisi lebih dari Rp 0 untuk menu jualan.');
+      }
+
+      const isiPaket = Number(data.isiPaket) > 1 ? Math.floor(Number(data.isiPaket)) : null;
+      const hargaPaket = isiPaket && Number(data.hargaPaket) > 0 ? Math.round(Number(data.hargaPaket)) : null;
       const stok = Math.max(0, Math.round(Number(data.stokAwal) || 0));
-      const { periode } = waktuWIB();
+      const { tanggal, waktu, periode, stamp } = waktuWIB();
 
       if (data.kode) {
         await db.run(
-          'UPDATE produk SET kategori=?, tipe_stok=?, vendor=?, nama_produk=?, harga_beli=?, harga_jual=?, isi_paket=?, harga_paket=?, stok_saat_ini=? WHERE kode=?',
+          'UPDATE produk SET kategori=?, tipe_stok=?, vendor=?, nama_produk=?, harga_beli=?, harga_jual=?, isi_paket=?, harga_paket=?, stok_saat_ini=?, aktif=1 WHERE kode=?',
           [kategori, tipeStok, vendor, namaClean, hb, hj, isiPaket, hargaPaket, stok, data.kode]
         );
-        return { ok: true, kode: data.kode, pesan: `Produk ${namaClean} berhasil diperbarui.` };
+        return { ok: true, kode: data.kode, pesan: `Menu "${namaClean}" berhasil diperbarui!` };
+      }
+
+      // Cek apakah nama menu + vendor sudah pernah ada sebelumnya
+      const sudahAda = await db.first(
+        'SELECT kode, aktif FROM produk WHERE nama_produk = ? AND vendor = ?',
+        [namaClean, vendor]
+      );
+      if (sudahAda && Number(sudahAda.aktif) === 1) {
+        throw new Error(`Menu "${namaClean}" (${vendor}) sudah terdaftar dengan kode ${sudahAda.kode}. Gunakan tombol Edit jika ingin mengubah harga/stok.`);
+      }
+      if (sudahAda && Number(sudahAda.aktif) === 0) {
+        await db.run(
+          'UPDATE produk SET kategori=?, tipe_stok=?, vendor=?, nama_produk=?, harga_beli=?, harga_jual=?, isi_paket=?, harga_paket=?, stok_saat_ini=?, aktif=1 WHERE kode=?',
+          [kategori, tipeStok, vendor, namaClean, hb, hj, isiPaket, hargaPaket, stok, sudahAda.kode]
+        );
+        return { ok: true, kode: sudahAda.kode, pesan: `Menu "${namaClean}" (${sudahAda.kode}) diaktifkan kembali & diperbarui!` };
       }
 
       const cntRow = await db.first('SELECT COUNT(*) AS cnt FROM produk');
@@ -649,14 +669,47 @@ function createRepository(db) {
         : kategori.includes('Ice') ? 'ICE'
         : kategori.includes('Meeting') ? 'MTG'
         : kategori.includes('Konsinyasi') ? 'KNS' : 'JJN';
-      const kodeBaru = `${prefix}-${String((Number(cntRow?.cnt) || 0) + 1).padStart(3, '0')}`;
+
+      let urut = (Number(cntRow?.cnt) || 0) + 1;
+      let kodeBaru = `${prefix}-${String(urut).padStart(3, '0')}`;
+      while (await db.first('SELECT kode FROM produk WHERE kode = ?', [kodeBaru])) {
+        urut += 1;
+        kodeBaru = `${prefix}-${String(urut).padStart(3, '0')}`;
+      }
+
+      const catatBelanja = Boolean(data.catatBelanjaHariIni) && stok > 0;
+      const stokAwalBulan = catatBelanja ? 0 : (tipeStok === 'STOK' || tipeStok === 'OPERASIONAL' ? stok : 0);
 
       await db.run(
         `INSERT INTO produk (kode, kategori, tipe_stok, vendor, nama_produk, harga_beli, harga_jual, isi_paket, harga_paket, stok_awal_bulan, stok_saat_ini, periode_aktif, aktif)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`,
-        [kodeBaru, kategori, tipeStok, vendor, namaClean, hb, hj, isiPaket, hargaPaket, stok, stok, periode]
+        [kodeBaru, kategori, tipeStok, vendor, namaClean, hb, hj, isiPaket, hargaPaket, stokAwalBulan, stok, periode]
       );
-      return { ok: true, kode: kodeBaru, pesan: `Produk baru ${namaClean} (${kodeBaru}) berhasil ditambahkan!` };
+
+      if (catatBelanja) {
+        const randTag = Math.floor(1000 + Math.random() * 9000);
+        const idLog = `STK-${stamp}-${randTag}-NEW`;
+        await db.run(
+          `INSERT INTO mutasi_stok (id_log, tanggal, waktu, jenis_mutasi, kode_produk, nama_produk, kategori, vendor, qty, harga_beli_satuan, total_hpp, keterangan)
+           VALUES (?, ?, ?, 'STOK_MASUK', ?, ?, ?, ?, ?, ?, ?, 'Stok awal menu baru')`,
+          [idLog, tanggal, waktu, kodeBaru, namaClean, kategori, vendor, stok, hb, stok * hb]
+        );
+      }
+
+      return { ok: true, kode: kodeBaru, pesan: `Menu baru "${namaClean}" (${kodeBaru}) berhasil ditambahkan!` };
+    },
+
+    /**
+     * Menonaktifkan (menyembunyikan) menu dari kasir & daftar aktif tanpa merusak histori transaksi lama.
+     */
+    async hapusProduk(data) {
+      const kode = typeof data === 'string' ? data : String(data?.kode || '').trim();
+      if (!kode) throw new Error('Kode menu tidak valid.');
+      const prod = await db.first('SELECT kode, nama_produk FROM produk WHERE kode = ?', [kode]);
+      if (!prod) throw new Error('Menu tidak ditemukan.');
+
+      await db.run('UPDATE produk SET aktif = 0 WHERE kode = ?', [kode]);
+      return { ok: true, kode, pesan: `Menu "${prod.nama_produk}" dinonaktifkan dari daftar kasir.` };
     },
 
     /**

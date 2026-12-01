@@ -81,6 +81,9 @@ export default {
           case 'simpanProdukBaruAtauEdit':
             data = await repo.simpanProdukBaruAtauEdit(payload);
             break;
+          case 'hapusProduk':
+            data = await repo.hapusProduk(payload);
+            break;
           case 'simpanUangMuka':
             data = await repo.simpanUangMuka(payload);
             break;
