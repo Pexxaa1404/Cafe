@@ -492,6 +492,12 @@
           <button onclick="muatLaporanRekap()" class="bg-emerald-800 hover:bg-emerald-900 text-white font-semibold px-4 py-2.5 rounded-xl">
             🔍 Tampilkan Rekap
           </button>
+          <button onclick="pilihPeriodeRekap('2026-11-01','2026-11-30')" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 font-semibold px-3 py-2.5 rounded-xl">
+            📅 Nov 2026
+          </button>
+          <button onclick="pilihPeriodeRekap('2026-12-01','2026-12-31')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-3 py-2.5 rounded-xl">
+            📅 Des 2026
+          </button>
         </div>
 
         <button onclick="exportRekapCSV()" class="bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold px-3.5 py-2.5 rounded-xl">
@@ -775,7 +781,7 @@
 
         if (!document.getElementById('tanggalKasir').value) {
           document.getElementById('tanggalKasir').value = STATE.tanggalHariIni;
-          document.getElementById('rekapMulai').value = STATE.tanggalHariIni.slice(0, 8) + '01';
+          document.getElementById('rekapMulai').value = '2026-11-01';
           document.getElementById('rekapSelesai').value = STATE.tanggalHariIni;
           document.getElementById('umMulai').value = STATE.tanggalHariIni;
           document.getElementById('umSelesai').value = STATE.tanggalHariIni;
@@ -1609,6 +1615,12 @@
     }
 
     // ==================== TAB 5: REKAP, MATRIKS QRIS & EXPORT ====================
+    function pilihPeriodeRekap(mulai, selesai) {
+      document.getElementById('rekapMulai').value = mulai;
+      document.getElementById('rekapSelesai').value = selesai;
+      muatLaporanRekap();
+    }
+
     async function muatLaporanRekap() {
       const tanggalMulai = document.getElementById('rekapMulai').value;
       const tanggalSelesai = document.getElementById('rekapSelesai').value;
