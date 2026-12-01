@@ -154,28 +154,3 @@ test('prosesMutasiStok & buatRekapLaporan: stok masuk, barang tidak laku, dan re
   assert.equal(rekap.ringkasan.selisihRekonsiliasi, 0);
 });
 
-test('integrasi handlers & data awal MIG Cafe: memuat 122 produk, 107 pelanggan, dan checkout end-to-end', () => {
-  const { handlers } = require('../scripts/preview-server');
-  const awal = handlers.ambilDataAwal('1234');
-
-  assert.equal(awal.produk.length, 122);
-  assert.equal(awal.pelanggan.length, 107);
-  assert.equal(awal.piutangAktif.length, 29);
-
-  // Coba simpan transaksi baru: Mba Desti beli 3 pcs Aneka Snack (paket Rp10.000) + 1 Momogi Panjang (Rp2.000)
-  const simpan = handlers.simpanTransaksi('1234', {
-    tanggal: '2026-12-01',
-    namaPelanggan: 'MBA DESTI',
-    items: [
-      { kode: 'SNK-001', qty: 3 },
-      { kode: 'JJN-002', qty: 1 }
-    ],
-    metodeBayar: 'QRIS'
-  });
-
-  assert.equal(simpan.ok, true);
-  assert.equal(simpan.hasil.totalBelanja, 12000);
-  assert.equal(simpan.hasil.nominalQRIS, 12000);
-  assert.equal(simpan.hasil.selisih, 0);
-});
-

@@ -1,14 +1,18 @@
 {
-  "name": "mig-cafe-gsheets-system",
-  "version": "1.0.0",
-  "description": "Sistem Kasir, Stok Harian Vendor, Piutang & Rekap Margin Otomatis MIG Cafe berbasis Google Sheets & Google Apps Script",
-  "main": "src/core/logic.js",
+  "name": "mig-cafe-cloud-pos",
+  "version": "2.0.0",
+  "description": "Sistem Kasir POS, Stok Harian vs Bulanan (Cut-Off), Piutang, Uang Muka (UM) & Rekap Margin MIG Cafe berbasis Cloudflare Workers + D1 SQLite",
+  "main": "src/worker.mjs",
   "scripts": {
-    "start": "node scripts/preview-server.js",
-    "build:gas": "node scripts/build-gas.js",
-    "test": "node --test"
+    "start": "node scripts/local-server.js",
+    "test": "node --test",
+    "seed:generate": "node scripts/generate-seed-sql.js",
+    "cf:login": "npx wrangler login",
+    "cf:d1:create": "npx wrangler d1 create mig-cafe-db",
+    "cf:d1:migrate": "npx wrangler d1 migrations apply mig-cafe-db --remote",
+    "cf:deploy": "npx wrangler deploy"
   },
   "engines": {
-    "node": ">=18.0.0"
+    "node": ">=22.5.0"
   }
 }

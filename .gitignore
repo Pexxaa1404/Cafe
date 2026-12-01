@@ -1,6 +1,11 @@
 node_modules/
+.wrangler/
 .DS_Store
 Thumbs.db
 *.log
 .env
-.clasp.json
+.dev.vars
+data/*.sqlite
+data/*.sqlite-journal
+data/*.sqlite-wal
+data/*.sqlite-shm

@@ -1,0 +1,20 @@
+name = "mig-cafe-pos"
+main = "src/worker.mjs"
+compatibility_date = "2025-01-01"
+
+# Menyajikan file antarmuka Web App dari folder public/ (Gratis di Cloudflare Workers Assets)
+[assets]
+directory = "./public"
+binding = "ASSETS"
+
+# Variabel konfigurasi (PIN kasir bisa diubah di dashboard Cloudflare -> Settings -> Variables & Secrets)
+[vars]
+MIG_PIN = "1234"
+
+# Binding Database SQLite Cloudflare D1 (Gratis hingga 5 GB & jutaan query/bulan)
+# Setelah menjalankan `npx wrangler d1 create mig-cafe-db`, ganti database_id di bawah dengan ID yang muncul.
+[[d1_databases]]
+binding = "DB"
+database_name = "mig-cafe-db"
+database_id = "GANTI_DENGAN_DATABASE_ID_DARI_WRANGLER"
+migrations_dir = "migrations"
