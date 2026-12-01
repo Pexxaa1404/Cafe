@@ -1,0 +1,14 @@
+{
+  "name": "mig-cafe-gsheets-system",
+  "version": "1.0.0",
+  "description": "Sistem Kasir, Stok Harian Vendor, Piutang & Rekap Margin Otomatis MIG Cafe berbasis Google Sheets & Google Apps Script",
+  "main": "src/core/logic.js",
+  "scripts": {
+    "start": "node scripts/preview-server.js",
+    "build:gas": "node scripts/build-gas.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
