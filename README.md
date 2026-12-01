@@ -2,6 +2,10 @@
 
 Aplikasi web kasir (POS), inventaris, dan keuangan jangka panjang untuk **MIG Cafe** berbasis **Cloudflare Workers + Database SQL Cloudflare D1 (SQLite)**. Berjalan cepat (`< 0,2 detik`), **Rp 0 / bulan**, siap dipasang domain sendiri (misal `kasir.migcafe.my.id`), dan tetap menyertakan fitur **Export ke CSV/Excel** kapan pun kantor butuh laporan spreadsheet.
 
+- **Link Online Aktif 24 Jam**: https://mig-cafe-pos.mig-cafe-sifa.workers.dev
+- **PIN Default Pengelola**: `1234`
+- **Database Cloudflare D1 (`mig-cafe-db` - Region APAC)**: `915c95ba-6faf-4a52-91ea-2300b88d1ffb`
+
 ---
 
 ## Fitur Lengkap
