@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Menu Hari Ini — MIG Cafe</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="shortcut icon" href="/favicon.svg" />
+  <link rel="apple-touch-icon" href="/favicon.svg" />
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#059669" />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; background: #f1f5f9; transition: background-color 0.15s, color 0.15s; }
+    body.dark-mode { background: #09090b !important; color: #f4f4f5 !important; color-scheme: dark; }
+    body.dark-mode header { background: #121215 !important; border-bottom: 1px solid #27272a !important; box-shadow: none !important; }
+    body.dark-mode .bg-white { background-color: #121215 !important; color: #f4f4f5 !important; }
+    body.dark-mode .border-slate-200,
+    body.dark-mode .border-slate-300,
+    body.dark-mode .border-slate-100 { border-color: #27272a !important; }
+    body.dark-mode .text-slate-800 { color: #fafafa !important; }
+    body.dark-mode .text-slate-600,
+    body.dark-mode .text-slate-400 { color: #a1a1aa !important; }
+    body.dark-mode .text-emerald-800 { color: #34d399 !important; }
+    body.dark-mode input { background-color: #09090b !important; color: #fafafa !important; border-color: #27272a !important; }
+    body.dark-mode input:focus { border-color: #10b981 !important; }
+    body.dark-mode input::placeholder { color: #52525b !important; }
+    body.dark-mode .bg-emerald-100 { background-color: rgba(16, 185, 129, 0.11) !important; color: #34d399 !important; border: 1px solid rgba(16, 185, 129, 0.24); }
+    body.dark-mode .bg-amber-100 { background-color: rgba(245, 158, 11, 0.11) !important; color: #fbbf24 !important; border: 1px solid rgba(245, 158, 11, 0.24); }
+    body.dark-mode .bg-rose-100 { background-color: rgba(244, 63, 94, 0.11) !important; color: #fb7185 !important; border: 1px solid rgba(244, 63, 94, 0.24); }
+  </style>
+</head>
+<body class="min-h-screen pb-10 text-slate-900">
+  <header class="bg-gradient-to-r from-emerald-950 via-emerald-900 to-teal-900 text-white sticky top-0 z-20 shadow-md">
+    <div class="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center text-xl">☕</div>
+        <div>
+          <h1 class="font-extrabold text-base leading-tight">Menu MIG Cafe Hari Ini</h1>
+          <p id="subInfo" class="text-xs text-emerald-200">Memuat stok live...</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="btnDarkMenu" onclick="toggleDarkMenu()" class="text-xs bg-white/15 hover:bg-white/25 px-3 py-2 rounded-xl font-semibold" title="Mode Gelap / Terang">🌙</button>
+        <button onclick="muatMenu()" class="text-xs bg-white/15 hover:bg-white/25 px-3 py-2 rounded-xl font-semibold">🔄 Refresh</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-4xl mx-auto px-4 pt-4 space-y-4">
+    <div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm space-y-2.5">
+      <div class="flex gap-2">
+        <input id="cariMenu" type="text" oninput="renderMenu()" placeholder="🔍 Cari menu (Nasi, Snack, Es Krim, Kopi)..."
+          class="flex-1 border border-slate-300 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+        <label class="flex items-center gap-1.5 text-xs font-semibold text-slate-600 px-2 whitespace-nowrap cursor-pointer">
+          <input id="hanyaReady" type="checkbox" checked onchange="renderMenu()" class="rounded text-emerald-700" />
+          Stok Ready
+        </label>
+      </div>
+      <div id="katPills" class="flex gap-1.5 overflow-x-auto pb-1 text-xs"></div>
+    </div>
+
+    <div id="gridMenu" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
+  </main>
+
+  <script>
+    let MENU = [];
+    let KAT = 'SEMUA';
+    const rp = (n) => 'Rp ' + Math.round(Number(n) || 0).toLocaleString('id-ID');
+
+    async function muatMenu() {
+      try {
+        const res = await fetch('/api/menuPublik');
+        const json = await res.json();
+        if (!res.ok) throw new Error(json.error || 'Gagal memuat menu');
+        MENU = json.data.produk || [];
+        const readyCount = MENU.filter(p => Number(p.Stok_Saat_Ini) > 0).length;
+        document.getElementById('subInfo').textContent = `Update Live • ${readyCount} menu tersedia saat ini`;
+        renderPills();
+        renderMenu();
+      } catch (err) {
+        document.getElementById('gridMenu').innerHTML = `<p class="col-span-full text-center text-sm text-rose-600 py-8">${err.message}</p>`;
+      }
+    }
+
+    function renderPills() {
+      const kats = ['SEMUA', ...Array.from(new Set(MENU.map(p => p.Kategori))).sort()];
+      document.getElementById('katPills').innerHTML = kats.map(k => `
+        <button onclick="KAT='${k}';renderPills();renderMenu()"
+          class="px-3 py-1.5 rounded-xl border whitespace-nowrap font-semibold transition ${KAT === k ? 'bg-emerald-700 text-white border-emerald-700' : 'border-slate-300 text-slate-600 hover:bg-slate-100'}">
+          ${k === 'SEMUA' ? 'Semua Menu' : k}
+        </button>`).join('');
+    }
+
+    function renderMenu() {
+      const q = document.getElementById('cariMenu').value.trim().toUpperCase();
+      const readyOnly = document.getElementById('hanyaReady').checked;
+      const list = MENU.filter(p => {
+        if (readyOnly && Number(p.Stok_Saat_Ini) <= 0) return false;
+        if (KAT !== 'SEMUA' && p.Kategori !== KAT) return false;
+        if (q && !String(p.Nama_Produk).toUpperCase().includes(q)) return false;
+        return true;
+      });
+
+      const grid = document.getElementById('gridMenu');
+      if (list.length === 0) {
+        grid.innerHTML = `<p class="col-span-full text-center text-xs text-slate-400 py-10">Belum ada menu yang cocok.</p>`;
+        return;
+      }
+
+      grid.innerHTML = list.map(p => {
+        const stok = Number(p.Stok_Saat_Ini) || 0;
+        const badge = stok > 5 ? 'bg-emerald-100 text-emerald-800' : stok > 0 ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-700';
+        const labelStok = stok > 0 ? `Sisa ${stok}` : 'Habis';
+        const paket = Number(p.Isi_Paket) > 1 && Number(p.Harga_Paket) > 0
+          ? `<span class="text-[10px] bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded font-bold">${p.Isi_Paket} pcs = ${rp(p.Harga_Paket)}</span>` : '';
+        return `
+          <div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm flex flex-col justify-between ${stok <= 0 ? 'opacity-60' : ''}">
+            <div>
+              <div class="flex items-center justify-between gap-1 mb-1.5">
+                <span class="text-[10px] font-semibold text-slate-400 truncate">${p.Kategori}</span>
+                <span class="text-[10px] px-2 py-0.5 rounded-full font-bold shrink-0 ${badge}">${labelStok}</span>
+              </div>
+              <p class="font-bold text-xs sm:text-sm text-slate-800 leading-snug">${p.Nama_Produk}</p>
+            </div>
+            <div class="mt-3 pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-1">
+              <span class="font-extrabold text-sm text-emerald-800">${rp(p.Harga_Jual)}</span>
+              ${paket}
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function terapkanDarkMenu() {
+      const dark = localStorage.getItem('MIG_MENU_DARK') === '1';
+      document.body.classList.toggle('dark-mode', dark);
+      const btn = document.getElementById('btnDarkMenu');
+      if (btn) btn.textContent = dark ? '☀️' : '🌙';
+    }
+    function toggleDarkMenu() {
+      const next = localStorage.getItem('MIG_MENU_DARK') !== '1';
+      localStorage.setItem('MIG_MENU_DARK', next ? '1' : '0');
+      terapkanDarkMenu();
+    }
+    terapkanDarkMenu();
+    muatMenu();
+  </script>
+</body>
+</html>

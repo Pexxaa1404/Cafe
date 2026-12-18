@@ -83,6 +83,10 @@ function createHttpServer(repo) {
           let data;
           if (action === 'batalkanTransaksi') {
             data = await repo.batalkanTransaksi(payload.idTrx, payload.alasan);
+          } else if (action === 'ambilTransaksiPerTanggal') {
+            data = await repo.ambilTransaksiPerTanggal(payload.tanggal);
+          } else if (action === 'ambilDetailTransaksi') {
+            data = await repo.ambilDetailTransaksi(payload.idTrx);
           } else if (action === 'tutupKasirSore') {
             data = await repo.tutupKasirSore(payload.tanggal);
           } else if (action === 'tutupBukuBulanan') {

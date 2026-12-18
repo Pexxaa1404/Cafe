@@ -12,7 +12,7 @@
  * @param {number|null} [hargaManual=null] - Harga satuan manual (misal harga Sale sore)
  * @returns {Object} Rincian kalkulasi baris item
  */
-function hitungSubtotalItem(produk, qty, hargaManual) {
+function hitungSubtotalItem(produk, qty, hargaManual, subtotalManual) {
   const jumlah = Math.max(0, Math.floor(Number(qty) || 0));
   if (jumlah === 0) {
     return {
@@ -36,7 +36,11 @@ function hitungSubtotalItem(produk, qty, hargaManual) {
   let pakaiPaket = false;
   let keteranganPaket = '';
 
-  if (hargaManual !== undefined && hargaManual !== null && hargaManual !== '') {
+  if (subtotalManual !== undefined && subtotalManual !== null && subtotalManual !== '') {
+    // Jika kasir/revisi mengisi total subtotal bulat secara langsung (misal 13 pcs = Rp20.000 persis)
+    subtotalJual = Math.max(0, Math.round(Number(subtotalManual)));
+    keteranganPaket = `Total khusus Rp${subtotalJual.toLocaleString('id-ID')}`;
+  } else if (hargaManual !== undefined && hargaManual !== null && hargaManual !== '') {
     // Jika kasir mengisi harga manual (contoh: diskon SALE sore Rp2.500)
     const manual = Math.max(0, Math.round(Number(hargaManual)));
     subtotalJual = jumlah * manual;
@@ -79,6 +83,32 @@ function hitungSubtotalItem(produk, qty, hargaManual) {
  * @param {Object} params - Parameter checkout transaksi
  * @returns {Object} Hasil kalkulasi lengkap dan validasi rekonsiliasi
  */
+/**
+ * Menghitung potongan otomatis Paket Combo semua Mie (Rp8.000) + Telor (Rp5.000) = Rp12.000 (hemat Rp1.000/pasang).
+ * Berlaku untuk Indomie Goreng, Indomie Kuah Soto/Ayam Bawang, Mie Sedaap Goreng/Kari Ayam, dll (harga 8k).
+ * Stok masing-masing item tetap berkurang akurat karena item tetap tercatat terpisah di nota.
+ */
+function hitungDiskonComboIndomieTelor(detailItems) {
+  let qtyMie = 0;
+  let qtyTelor = 0;
+  for (const d of (detailItems || [])) {
+    const nama = String(d.namaProduk || '').toUpperCase();
+    const qty = Math.max(0, Number(d.qty) || 0);
+    const hj = Math.round(Number(d.hargaJualEfektif) || 0);
+    const isMie8k = (nama.includes('INDOMIE') || nama.includes('MIE'))
+      && !nama.includes('BUMBU')
+      && !nama.includes('JUMBO')
+      && hj === 8000;
+    if (isMie8k) {
+      qtyMie += qty;
+    } else if ((nama.includes('TELOR') || nama.includes('TELUR')) && hj === 5000) {
+      qtyTelor += qty;
+    }
+  }
+  const pasang = Math.min(qtyMie, qtyTelor);
+  return { pasang, diskonCombo: pasang * 1000 };
+}
+
 function hitungPembayaranTransaksi(params) {
   const items = Array.isArray(params.items) ? params.items : [];
   if (items.length === 0 && !(Number(params.bayarPiutangLama) > 0)) {
@@ -92,7 +122,7 @@ function hitungPembayaranTransaksi(params) {
 
   for (const item of items) {
     if (!item.produk) continue;
-    const hitungan = hitungSubtotalItem(item.produk, item.qty, item.hargaManual);
+    const hitungan = hitungSubtotalItem(item.produk, item.qty, item.hargaManual, item.subtotalManual);
     if (hitungan.qty <= 0) continue;
 
     const namaProduk = String(item.produk.Nama_Produk || item.produk.namaProduk || 'ITEM');
@@ -115,7 +145,9 @@ function hitungPembayaranTransaksi(params) {
     ringkasanTeks.push(`${namaProduk} (${hitungan.qty})`);
   }
 
-  const diskonPotongan = Math.min(subtotalBelanja, Math.max(0, Math.round(Number(params.diskonPotongan) || 0)));
+  const combo = hitungDiskonComboIndomieTelor(detailItems);
+  const diskonManual = Math.max(0, Math.round(Number(params.diskonPotongan) || 0));
+  const diskonPotongan = Math.min(subtotalBelanja, diskonManual + combo.diskonCombo);
   const totalBelanja = subtotalBelanja - diskonPotongan;
   const bayarPiutangLama = Math.max(0, Math.round(Number(params.bayarPiutangLama) || 0));
   const totalTagihan = totalBelanja + bayarPiutangLama;
@@ -490,6 +522,7 @@ function buatRekapLaporan({ transaksiList = [], detailList = [], stokLogList = [
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     hitungSubtotalItem,
+    hitungDiskonComboIndomieTelor,
     hitungPembayaranTransaksi,
     alokasiPelunasanPiutang,
     prosesMutasiStok,

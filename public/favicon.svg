@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="migBg" x1="12" y1="8" x2="116" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#10b981"/>
+      <stop offset="55%" stop-color="#059669"/>
+      <stop offset="100%" stop-color="#064e3b"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#migBg)"/>
+  <rect x="6" y="6" width="116" height="116" rx="26" stroke="rgba(255,255,255,0.22)" stroke-width="2"/>
+  <!-- Steam -->
+  <path d="M44 37C44 31 49 30 49 24" stroke="#ffffff" stroke-width="5.5" stroke-linecap="round" opacity="0.92"/>
+  <path d="M60 35C60 28 66 27 66 21" stroke="#ffffff" stroke-width="5.5" stroke-linecap="round"/>
+  <path d="M76 37C76 31 81 30 81 24" stroke="#ffffff" stroke-width="5.5" stroke-linecap="round" opacity="0.92"/>
+  <!-- Coffee Cup Body -->
+  <path d="M31 49H86V75C86 87.15 76.15 97 64 97H53C40.85 97 31 87.15 31 75V49Z" fill="#ffffff"/>
+  <!-- Cup Handle -->
+  <path d="M86 55H94C100.63 55 106 60.37 106 67C106 73.63 100.63 79 94 79H86" stroke="#ffffff" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Saucer -->
+  <rect x="27" y="103" width="63" height="6.5" rx="3.25" fill="#ffffff" opacity="0.88"/>
+</svg>

@@ -17,7 +17,8 @@ CREATE TABLE IF NOT EXISTS produk (
   stok_awal_bulan INTEGER NOT NULL DEFAULT 0,
   stok_saat_ini INTEGER NOT NULL DEFAULT 0,
   periode_aktif TEXT NOT NULL DEFAULT '2026-12',
-  aktif INTEGER NOT NULL DEFAULT 1
+  aktif INTEGER NOT NULL DEFAULT 1,
+  selalu_tersedia INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE INDEX IF NOT EXISTS idx_produk_kategori ON produk(kategori, aktif);
@@ -97,6 +98,17 @@ CREATE TABLE IF NOT EXISTS piutang (
 
 CREATE INDEX IF NOT EXISTS idx_piutang_status ON piutang(status, nama_pelanggan);
 
+CREATE TABLE IF NOT EXISTS pelunasan_alokasi (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  id_trx_pembayar TEXT NOT NULL,
+  id_piutang TEXT NOT NULL,
+  id_trx_asal TEXT NOT NULL,
+  nominal INTEGER NOT NULL,
+  metode TEXT NOT NULL DEFAULT 'QRIS'
+);
+
+CREATE INDEX IF NOT EXISTS idx_pelunasan_pembayar ON pelunasan_alokasi(id_trx_pembayar);
+
 CREATE TABLE IF NOT EXISTS mutasi_stok (
   id_log TEXT PRIMARY KEY,
   tanggal TEXT NOT NULL,
@@ -144,4 +156,32 @@ CREATE TABLE IF NOT EXISTS uang_muka (
   nominal_um INTEGER NOT NULL,
   status_um TEXT NOT NULL DEFAULT 'AKTIF', -- 'AKTIF' | 'SELESAI'
   catatan TEXT DEFAULT ''
+);
+
+CREATE TABLE IF NOT EXISTS app_meta (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL DEFAULT ''
+);
+
+CREATE TABLE IF NOT EXISTS live_sessions (
+  session_id TEXT PRIMARY KEY,
+  username TEXT NOT NULL,
+  display_name TEXT NOT NULL,
+  role TEXT NOT NULL,
+  halaman TEXT NOT NULL DEFAULT 'Kasir',
+  aktivitas TEXT NOT NULL DEFAULT 'Sedang melihat halaman',
+  cursor_x REAL DEFAULT -1,
+  cursor_y REAL DEFAULT -1,
+  warna TEXT NOT NULL DEFAULT '#10b981',
+  last_seen_ms INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS live_activity_log (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  waktu_wib TEXT NOT NULL,
+  username TEXT NOT NULL,
+  display_name TEXT NOT NULL,
+  role TEXT NOT NULL,
+  aksi TEXT NOT NULL,
+  ringkasan TEXT NOT NULL
 );

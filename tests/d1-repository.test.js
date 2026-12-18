@@ -227,3 +227,506 @@ test('SQL D1 Repository: Tambah Menu Baru, Cegah Duplikat, Edit Harga Paket, dan
   });
   assert.equal(aktifLagi.kode, baru.kode);
 });
+
+test('SQL D1 Repository: Hapus menu yang sudah pernah terjual tidak mengubah laporan omzet, margin, riwayat pelanggan, & kartu stok, dan bisa dipulihkan', async () => {
+  const repo = initDatabase(':memory:');
+
+  // 1. Tambah menu baru ES MATCHA LATTE (HB 8.000, HJ 15.000, stok awal 10)
+  const baru = await repo.simpanProdukBaruAtauEdit({
+    namaProduk: 'ES MATCHA LATTE',
+    kategori: 'Reguler - Lunch',
+    vendor: 'DAPUR',
+    hargaBeli: 8000,
+    hargaJual: 15000,
+    stokAwal: 10
+  });
+
+  // 2. Jual 3 pcs ke MBA DESTI pada 2026-12-07 via QRIS (Total Rp 45.000, HPP Rp 24.000, Margin Rp 21.000)
+  await repo.simpanTransaksi({
+    tanggal: '2026-12-07',
+    namaPelanggan: 'MBA DESTI',
+    items: [{ kode: baru.kode, qty: 3 }],
+    metodeBayar: 'QRIS'
+  });
+
+  // 3. Ambil snapshot laporan, riwayat pelanggan, dan kartu stok SEBELUM menu dihapus
+  const rekapSebelum = await repo.ambilLaporanRekap('2026-12-01', '2026-12-31');
+  const pelSebelum = await repo.ambilRiwayatPelanggan('MBA DESTI');
+  const kartuSebelum = await repo.ambilKartuStokBulanan('2026-12');
+
+  // 4. Hapus (arsipkan) menu yang sudah pernah terjual tersebut
+  const hps = await repo.hapusProduk({ kode: baru.kode });
+  assert.equal(hps.ok, true);
+
+  const dataSetelahHapus = await repo.ambilDataAwal();
+  assert.equal(dataSetelahHapus.produk.find(p => p.Kode === baru.kode), undefined);
+  assert.ok(dataSetelahHapus.produkNonaktif.find(p => p.Kode === baru.kode));
+
+  // 5. Pastikan laporan omzet, HPP, margin, perItem, riwayat pelanggan, & kartu stok tetap utuh
+  const rekapSesudah = await repo.ambilLaporanRekap('2026-12-01', '2026-12-31');
+  assert.equal(rekapSesudah.ringkasan.totalPenjualan, rekapSebelum.ringkasan.totalPenjualan);
+  assert.equal(rekapSesudah.ringkasan.totalHPP, rekapSebelum.ringkasan.totalHPP);
+  assert.equal(rekapSesudah.ringkasan.totalMarginKotor, rekapSebelum.ringkasan.totalMarginKotor);
+  const itemRekap = rekapSesudah.perItem.find(i => i.namaProduk === 'ES MATCHA LATTE');
+  assert.ok(itemRekap);
+  assert.equal(itemRekap.qtyTerjual, 3);
+  assert.equal(itemRekap.totalOmzet, 45000);
+
+  const pelSesudah = await repo.ambilRiwayatPelanggan('MBA DESTI');
+  assert.equal(pelSesudah.totalBelanja, pelSebelum.totalBelanja);
+  assert.equal(pelSesudah.jumlahTransaksi, pelSebelum.jumlahTransaksi);
+
+  const kartuSesudah = await repo.ambilKartuStokBulanan('2026-12');
+  const barisKartu = kartuSesudah.items.find(i => i.kode === baru.kode);
+  assert.ok(barisKartu);
+  assert.equal(barisKartu.qtyTerjual, 3);
+  assert.equal(barisKartu.aktif, false);
+  assert.equal(kartuSesudah.sumber, kartuSebelum.sumber);
+
+  // 6. Pulihkan kembali menu dari arsip
+  const pulih = await repo.aktifkanProduk({ kode: baru.kode });
+  assert.equal(pulih.ok, true);
+  const dataSetelahPulih = await repo.ambilDataAwal();
+  assert.ok(dataSetelahPulih.produk.find(p => p.Kode === baru.kode));
+  assert.equal(dataSetelahPulih.produkNonaktif.find(p => p.Kode === baru.kode), undefined);
+});
+
+test('SQL D1 Repository: Lihat transaksi tanggal sebelumnya & Revisi nota (ubah item, tanggal, pembeli, metode bayar) menjaga stok, piutang, dan laporan tetap akurat', async () => {
+  const repo = initDatabase(':memory:');
+
+  // 1. Masuk 20 Aneka Snack (SNK-001) dan jual 3 pcs secara PIUTANG ke MBA DESTI pada 2026-12-06
+  await repo.simpanMutasiStok({
+    tanggal: '2026-12-06',
+    jenisMutasi: 'STOK_MASUK',
+    items: [{ kode: 'SNK-001', qty: 20 }]
+  });
+  const trxAwal = await repo.simpanTransaksi({
+    tanggal: '2026-12-06',
+    namaPelanggan: 'MBA DESTI',
+    items: [{ kode: 'SNK-001', qty: 3 }], // Rp 10.000
+    metodeBayar: 'PIUTANG',
+    catatan: 'Titipan kemarin'
+  });
+
+  // 2. Pastikan bisa dilihat melalui ambilTransaksiPerTanggal & ambilDetailTransaksi
+  const listTgl6 = await repo.ambilTransaksiPerTanggal('2026-12-06');
+  assert.equal(listTgl6.transaksi.length, 1);
+  assert.equal(listTgl6.transaksi[0].ID_Trx, trxAwal.idTrx);
+  assert.equal(listTgl6.transaksi[0].Bisa_Revisi, true);
+  assert.equal(listTgl6.ringkasan.totalBelanja, 10000);
+  assert.equal(listTgl6.ringkasan.totalPiutangBaru, 10000);
+
+  const detailAwal = await repo.ambilDetailTransaksi(trxAwal.idTrx);
+  assert.equal(detailAwal.items.length, 1);
+  assert.equal(detailAwal.items[0].kode, 'SNK-001');
+  assert.equal(detailAwal.items[0].qty, 3);
+  assert.equal(detailAwal.items[0].pakaiHargaManual, false);
+
+  // 3. Revisi nota: ubah qty SNK-001 jadi 6 (Rp 20.000), tambah 2 JJN-002 (Rp 4.000) -> Total Rp 24.000,
+  //    pindah nama ke PAK AS, pindah metode ke QRIS, & pindah tanggal ke 2026-12-05
+  const rev = await repo.revisiTransaksi({
+    idTrx: trxAwal.idTrx,
+    tanggal: '2026-12-05',
+    namaPelanggan: 'PAK AS',
+    items: [
+      { kode: 'SNK-001', qty: 6 },
+      { kode: 'JJN-002', qty: 2 }
+    ],
+    metodeBayar: 'QRIS',
+    catatan: 'Direvisi jadi order Pak As'
+  });
+  assert.equal(rev.ok, true);
+  assert.equal(rev.hasil.totalBelanja, 24000);
+  assert.equal(rev.hasil.nominalQRIS, 24000);
+
+  // 4. Verifikasi stok (SNK-001: 20 - 6 = 14; JJN-002: 29 - 2 = 27) & piutang MBA DESTI kembali 0
+  const awal = await repo.ambilDataAwal();
+  assert.equal(awal.produk.find(p => p.Kode === 'SNK-001').Stok_Saat_Ini, 14);
+  assert.equal(awal.produk.find(p => p.Kode === 'JJN-002').Stok_Saat_Ini, 27);
+  assert.equal(awal.pelanggan.find(c => c.Nama === 'MBA DESTI').Total_Piutang_Aktif, 0);
+  assert.equal(awal.pelanggan.find(c => c.Nama === 'PAK AS').Total_Piutang_Aktif, 0);
+
+  // 5. Verifikasi tampilan riwayat tanggal lama vs tanggal baru & rekap laporan 0 selisih
+  const listTgl6Sesudah = await repo.ambilTransaksiPerTanggal('2026-12-06');
+  assert.equal(listTgl6Sesudah.transaksi.length, 0);
+  const listTgl5 = await repo.ambilTransaksiPerTanggal('2026-12-05');
+  assert.equal(listTgl5.transaksi.length, 1);
+  assert.equal(listTgl5.transaksi[0].Total_Belanja, 24000);
+  assert.equal(listTgl5.transaksi[0].Nominal_QRIS, 24000);
+
+  const rekap = await repo.ambilLaporanRekap('2026-12-01', '2026-12-07');
+  assert.equal(rekap.ringkasan.totalPenjualan, 24000);
+  assert.equal(rekap.ringkasan.totalQRIS, 24000);
+  assert.equal(rekap.ringkasan.selisihRekonsiliasi, 0);
+
+  // 6. Pastikan nota piutang yang sudah dicicil/lunas menolak revisi otomatis
+  const trxHutang = await repo.simpanTransaksi({
+    tanggal: '2026-12-06',
+    namaPelanggan: 'MBA DESTI',
+    items: [{ kode: 'SNK-001', qty: 3 }],
+    metodeBayar: 'PIUTANG'
+  });
+  await repo.lunasiPiutang({
+    tanggal: '2026-12-07',
+    namaPelanggan: 'MBA DESTI',
+    nominalBayar: 10000,
+    metode: 'QRIS'
+  });
+  await assert.rejects(
+    () => repo.revisiTransaksi({
+      idTrx: trxHutang.idTrx,
+      tanggal: '2026-12-06',
+      namaPelanggan: 'MBA DESTI',
+      items: [{ kode: 'SNK-001', qty: 3 }],
+      metodeBayar: 'QRIS'
+    }),
+    /sudah pernah dicicil\/dilunasi/
+  );
+});
+
+test('SQL D1 Repository: Auto-reset ganti hari mengosongkan menu harian/konsinyasi/meeting tanpa menyentuh Jajanan, Es Krim & Bahan Operasional', async () => {
+  const repo = initDatabase(':memory:');
+  await repo.ambilDataAwal(); // Inisialisasi tanggal hari ini
+
+  // Tambah menu harian hari ini (stok 8)
+  const ayam = await repo.simpanProdukBaruAtauEdit({
+    namaProduk: 'AYAM BAKAR MADU',
+    kategori: 'Reguler - Lunch',
+    vendor: 'SYIFA',
+    hargaBeli: 15000,
+    hargaJual: 19000,
+    stokAwal: 8,
+    catatBelanjaHariIni: true
+  });
+
+  // Simulasikan pergantian hari keesokan harinya
+  const hasilReset = await repo.pastikanResetHarianOtomatis('2099-01-01');
+  assert.equal(hasilReset.reset, true);
+
+  const besok = await repo.ambilDataAwal();
+  // Semua menu HARIAN / KONSINYASI otomatis kosong dari daftar aktif
+  const harianAktif = besok.produk.filter(p => ['HARIAN', 'KONSINYASI'].includes(p.Tipe_Stok));
+  assert.equal(harianAktif.length, 0);
+  assert.equal(besok.produk.find(p => p.Kode === ayam.kode), undefined);
+
+  // Menu PESANAN (Meeting / Order Box) TETAP AKTIF & bisa langsung dijual walau stok 0!
+  const pesananAktif = besok.produk.filter(p => p.Tipe_Stok === 'PESANAN');
+  assert.ok(pesananAktif.length > 0);
+  const trxOrder = await repo.simpanTransaksi({
+    tanggal: '2099-01-01',
+    namaPelanggan: 'OWL',
+    items: [{ kode: pesananAktif[0].Kode, qty: 10 }],
+    metodeBayar: 'PIUTANG'
+  });
+  assert.equal(trxOrder.ok, true);
+  assert.equal(trxOrder.hasil.totalBelanja, pesananAktif[0].Harga_Jual * 10);
+
+  // Barang non-harian (Jajanan, Es Krim, Bahan Operasional) TETAP UTUH!
+  const momogi = besok.produk.find(p => p.Kode === 'JJN-002');
+  assert.ok(momogi);
+  assert.equal(momogi.Stok_Saat_Ini, 29);
+  assert.ok(besok.produk.some(p => p.Kategori === 'Persediaan - Ice Cream'));
+  assert.ok(besok.produk.some(p => p.Tipe_Stok === 'OPERASIONAL'));
+
+  // Besok Sifa bisa langsung input ulang menu dengan nama sama & stok baru tercatat normal
+  const ayamBesok = await repo.simpanProdukBaruAtauEdit({
+    namaProduk: 'AYAM BAKAR MADU',
+    kategori: 'Reguler - Lunch',
+    vendor: 'SYIFA',
+    hargaBeli: 15000,
+    hargaJual: 19000,
+    stokAwal: 12,
+    catatBelanjaHariIni: true
+  });
+  assert.equal(ayamBesok.kode, ayam.kode);
+  const cekBesok = await repo.ambilDataAwal();
+  assert.equal(cekBesok.produk.find(p => p.Kode === ayam.kode).Stok_Saat_Ini, 12);
+});
+
+test('SQL D1 Repository: Bayar hutang pakai QRIS di hari kemudian tercatat di QRIS tanggal bayar (sesuai BRI Merchant) & histori hari lama tetap utuh', async () => {
+  const repo = initDatabase(':memory:');
+
+  await repo.simpanMutasiStok({
+    tanggal: '2026-12-03',
+    jenisMutasi: 'STOK_MASUK',
+    items: [{ kode: 'SNK-001', qty: 10 }]
+  });
+
+  // 1. Tgl 3 Des: MBA DESTI beli 6 Aneka Snack (Rp 20.000) secara PIUTANG
+  await repo.simpanTransaksi({
+    tanggal: '2026-12-03',
+    namaPelanggan: 'MBA DESTI',
+    items: [{ kode: 'SNK-001', qty: 6 }],
+    metodeBayar: 'PIUTANG'
+  });
+
+  // 2. Tgl 5 Des (2 hari kemudian): MBA DESTI cicil bayar Rp 10.000 via QRIS
+  await repo.lunasiPiutang({
+    tanggal: '2026-12-05',
+    namaPelanggan: 'MBA DESTI',
+    nominalBayar: 10000,
+    metode: 'QRIS'
+  });
+
+  // Pastikan tgl 5 Des tercatat pemasukan QRIS Rp 10.000 sesuai tanggal transfer BRI Merchant
+  const tgl5 = await repo.ambilTransaksiPerTanggal('2026-12-05');
+  assert.equal(tgl5.ringkasan.totalQRIS, 10000);
+  assert.equal(tgl5.transaksi.length, 1);
+  assert.equal(tgl5.transaksi[0].Bayar_Piutang_Lama, 10000);
+
+  // Pastikan histori tgl 3 Des TIDAK berubah mundur
+  let tgl3 = await repo.ambilTransaksiPerTanggal('2026-12-03');
+  assert.equal(tgl3.ringkasan.totalPiutangBaru, 20000);
+  assert.equal(tgl3.ringkasan.totalQRIS, 0);
+
+  // 3. Tgl 6 Des: MBA DESTI lunasi sisa Rp 10.000 via QRIS
+  await repo.lunasiPiutang({
+    tanggal: '2026-12-06',
+    namaPelanggan: 'MBA DESTI',
+    nominalBayar: 10000,
+    metode: 'QRIS'
+  });
+
+  const tgl6 = await repo.ambilTransaksiPerTanggal('2026-12-06');
+  assert.equal(tgl6.ringkasan.totalQRIS, 10000);
+  assert.equal(tgl6.transaksi[0].Bayar_Piutang_Lama, 10000);
+
+  // Histori tgl 3 Des tetap utuh, dan piutang MBA DESTI sudah lunas
+  tgl3 = await repo.ambilTransaksiPerTanggal('2026-12-03');
+  assert.equal(tgl3.ringkasan.totalPiutangBaru, 20000);
+  assert.equal(tgl3.ringkasan.totalQRIS, 0);
+  const awal = await repo.ambilDataAwal();
+  assert.equal(awal.piutangAktif.filter(p => p.Nama_Pelanggan === 'MBA DESTI').length, 0);
+
+  // Rekap keseluruhan tetap 0 selisih
+  const rekap = await repo.ambilLaporanRekap('2026-12-01', '2026-12-07');
+  assert.equal(rekap.ringkasan.totalPenjualan, 20000);
+  assert.equal(rekap.ringkasan.totalQRIS, 20000);
+  assert.equal(rekap.ringkasan.totalPiutangBaru, 20000);
+  assert.equal(rekap.ringkasan.selisihRekonsiliasi, 0);
+});
+
+test('SQL D1 Repository: Live Presence & Activity Log mencatat pengguna online, posisi kursor, aktivitas, & keluar sesi', async () => {
+  const repo = initDatabase(':memory:');
+
+  await repo.heartbeatPresence({
+    sessionId: 'SES-SIFA-1',
+    username: 'sifa',
+    displayName: 'Sifa (Pengelola)',
+    role: 'PENGELOLA',
+    halaman: 'Kasir',
+    aktivitas: 'Menyiapkan nota MBA DESTI · 2 item',
+    cursorX: 42.5,
+    cursorY: 61.2
+  });
+  await repo.catatAktivitas({
+    username: 'sifa',
+    displayName: 'Sifa (Pengelola)',
+    role: 'PENGELOLA',
+    aksi: 'simpanTransaksi',
+    ringkasan: 'Simpan nota MBA DESTI (QRIS)'
+  });
+
+  const adminView = await repo.heartbeatPresence({
+    sessionId: 'SES-ADMIN-1',
+    username: 'admin',
+    displayName: 'Admin',
+    role: 'ADMIN',
+    halaman: 'Kasir',
+    aktivitas: 'Standby di layar Kasir',
+    cursorX: 10,
+    cursorY: 20
+  });
+
+  assert.equal(adminView.onlineUsers.length, 2);
+  const sifaOnline = adminView.onlineUsers.find(u => u.username === 'sifa');
+  assert.ok(sifaOnline);
+  assert.equal(sifaOnline.aktivitas, 'Menyiapkan nota MBA DESTI · 2 item');
+  assert.equal(sifaOnline.cursorX, 42.5);
+  assert.equal(adminView.recentLogs.length, 1);
+  assert.equal(adminView.recentLogs[0].ringkasan, 'Simpan nota MBA DESTI (QRIS)');
+
+  // Mode cursorOnly super cepat: update koordinat tanpa query log
+  const fastPing = await repo.heartbeatPresence({
+    sessionId: 'SES-SIFA-1',
+    username: 'sifa',
+    displayName: 'Sifa (Pengelola)',
+    role: 'PENGELOLA',
+    halaman: 'Kasir',
+    aktivitas: 'Menyiapkan nota MBA DESTI · 2 item',
+    cursorX: 55.2,
+    cursorY: 70.8,
+    cursorOnly: true
+  });
+  assert.equal(fastPing.cursorOnly, true);
+  assert.equal(fastPing.onlineUsers.find(u => u.username === 'sifa').cursorX, 55.2);
+
+  // Riwayat Penggunaan Fitur lengkap & filter per pengguna
+  const riwayatSifa = await repo.ambilRiwayatAktivitas({ username: 'sifa', limit: 50 });
+  assert.equal(riwayatSifa.logs.length, 1);
+  assert.equal(riwayatSifa.logs[0].aksi, 'simpanTransaksi');
+  assert.equal(riwayatSifa.users.length, 1);
+
+  // Sifa keluar -> otomatis hilang dari daftar online
+  await repo.keluarPresence('SES-SIFA-1');
+  const afterLeave = await repo.heartbeatPresence({
+    sessionId: 'SES-ADMIN-1',
+    username: 'admin',
+    displayName: 'Admin',
+    role: 'ADMIN',
+    halaman: 'Kasir',
+    aktivitas: 'Standby'
+  });
+  assert.equal(afterLeave.onlineUsers.length, 1);
+});
+
+test('SQL D1 Repository: Auto-Combo Indomie + Telor jadi Rp12.000 sambil tetap potong stok keduanya, & Jus stok 0 tetap bisa dijual', async () => {
+  const repo = initDatabase(':memory:');
+  const awal = await repo.ambilDataAwal();
+  const mie = awal.produk.find(p => p.Kode === 'JJN-037'); // INDOMIE GORENG BIASA (8k)
+  const telor = awal.produk.find(p => p.Kode === 'JJN-062'); // TELOR NEW (5k)
+  const jus = awal.produk.find(p => /^JUS\s/i.test(p.Nama_Produk));
+  assert.ok(mie && telor && jus);
+
+  // Pastikan stok Indomie & Telor > 0, dan stok Jus 0
+  const stokMieAwal = mie.Stok_Saat_Ini;
+  const stokTelorAwal = telor.Stok_Saat_Ini;
+
+  const trxCombo = await repo.simpanTransaksi({
+    tanggal: '2026-12-08',
+    namaPelanggan: 'MBA DESTI',
+    items: [
+      { kode: mie.Kode, qty: 1 },
+      { kode: telor.Kode, qty: 1 }
+    ],
+    metodeBayar: 'QRIS'
+  });
+
+  // 8.000 + 5.000 - 1.000 (combo) = 12.000!
+  assert.equal(trxCombo.hasil.subtotalBelanja, 13000);
+  assert.equal(trxCombo.hasil.diskonPotongan, 1000);
+  assert.equal(trxCombo.hasil.totalBelanja, 12000);
+  assert.equal(trxCombo.hasil.nominalQRIS, 12000);
+
+  // Stok Indomie & Telor keduanya otomatis berkurang 1!
+  const sesudah = await repo.ambilDataAwal();
+  assert.equal(sesudah.produk.find(p => p.Kode === mie.Kode).Stok_Saat_Ini, stokMieAwal - 1);
+  assert.equal(sesudah.produk.find(p => p.Kode === telor.Kode).Stok_Saat_Ini, stokTelorAwal - 1);
+
+  // Jus dengan stok 0 tetap bisa dijual tanpa error!
+  const trxJus = await repo.simpanTransaksi({
+    tanggal: '2026-12-08',
+    namaPelanggan: 'MBA DESTI',
+    items: [{ kode: jus.Kode, qty: 1 }],
+    metodeBayar: 'QRIS'
+  });
+  assert.equal(trxJus.ok, true);
+  assert.equal(trxJus.hasil.totalBelanja, jus.Harga_Jual);
+
+  // Mie instan lain (misal MIE SEDAPP GORENG BIASA stok 0) + Telor juga otomatis jadi 12k & tidak kena blokir stok 0!
+  const mieSedap = awal.produk.find(p => p.Kode === 'JJN-038');
+  assert.ok(mieSedap);
+  const trxMieSedapCombo = await repo.simpanTransaksi({
+    tanggal: '2026-12-08',
+    namaPelanggan: 'MBA DESTI',
+    items: [
+      { kode: mieSedap.Kode, qty: 1 },
+      { kode: telor.Kode, qty: 1 }
+    ],
+    metodeBayar: 'QRIS'
+  });
+  assert.equal(trxMieSedapCombo.hasil.totalBelanja, 12000);
+  assert.equal(trxMieSedapCombo.hasil.diskonPotongan, 1000);
+});
+
+test('SQL D1 Repository: Batal nota yang sekalian bayar hutang lama otomatis mengembalikan hutang lama ke BELUM_LUNAS', async () => {
+  const repo = initDatabase(':memory:');
+  // 1. Tanggal 7 Des: MBA CIA berhutang 24.000
+  const trxKemarin = await repo.simpanTransaksi({
+    tanggal: '2026-12-07',
+    namaPelanggan: 'MBA CIA',
+    items: [{ kode: 'JJN-037', qty: 3 }], // 3 x 8.000 = 24.000
+    metodeBayar: 'PIUTANG'
+  });
+  assert.equal(trxKemarin.hasil.masukPiutangBaru, 24000);
+
+  // 2. Tanggal 8 Des: MBA CIA belanja 8.000 + sekalian bayar hutang kemarin 24.000
+  const trxHariIni = await repo.simpanTransaksi({
+    tanggal: '2026-12-08',
+    namaPelanggan: 'MBA CIA',
+    items: [{ kode: 'JJN-037', qty: 1 }],
+    bayarPiutangLama: 24000,
+    metodeBayar: 'QRIS'
+  });
+  let state = await repo.ambilDataAwal();
+  assert.equal(state.piutangAktif.filter(p => p.Nama_Pelanggan === 'MBA CIA').length, 0);
+
+  // 3. Nota tanggal 8 Des dibatalkan -> hutang tanggal 7 Des harus balik BELUM_LUNAS 24.000!
+  await repo.batalkanTransaksi(trxHariIni.idTrx, 'Salah input');
+  state = await repo.ambilDataAwal();
+  const ptgCia = state.piutangAktif.find(p => p.Nama_Pelanggan === 'MBA CIA');
+  assert.ok(ptgCia);
+  assert.equal(ptgCia.Sisa_Piutang, 24000);
+
+  const rekap7 = await repo.ambilLaporanRekap('2026-12-07', '2026-12-07');
+  assert.equal(rekap7.ringkasan.totalQRIS, 0);
+  assert.equal(rekap7.ringkasan.totalPiutangBaru, 24000);
+  assert.equal(rekap7.ringkasan.selisihRekonsiliasi, 0);
+});
+
+test('SQL D1 Repository: Order Meeting Besar mendukung Mode Paket/Pax dan Mode Charge per Kategori dengan 0 selisih', async () => {
+  const repo = initDatabase(':memory:');
+
+  // 1. Mode PAKET_PAX: OWL 14 pax × Rp115.000 = Rp1.610.000, modal 3 vendor = Rp1.192.500
+  const mtgPaket = await repo.simpanOrderMeetingBesar({
+    tanggal: '2026-12-09',
+    namaPelanggan: 'OWL',
+    kategori: 'Meeting - OWL',
+    modeTagihan: 'PAKET_PAX',
+    jumlahPax: 14,
+    tarifPerPax: 115000,
+    catatanEvent: 'Full Board',
+    items: [
+      { jenis: 'MAKANAN', vendor: 'KALEYO', namaItem: 'NASI BEBEK', qty: 11, totalModal: 594000 },
+      { jenis: 'MINUMAN', vendor: 'KOPI TUKU', namaItem: 'KOPI SUSU', qty: 14, totalModal: 388500 },
+      { jenis: 'SNACK', vendor: 'BU MEY', namaItem: 'SNACK BOX', qty: 14, totalModal: 210000 }
+    ]
+  });
+  assert.equal(mtgPaket.ok, true);
+  assert.equal(mtgPaket.totalTagihan, 1610000);
+  assert.equal(mtgPaket.totalModal, 1192500);
+  assert.equal(mtgPaket.margin, 417500);
+
+  // 2. Mode CHARGE_KATEGORI: Makanan +15k/item, Minuman +20k/item, Ongkir +0
+  const mtgCharge = await repo.simpanOrderMeetingBesar({
+    tanggal: '2026-12-09',
+    namaPelanggan: 'MEETING TRAINING',
+    kategori: 'Meeting - Training',
+    modeTagihan: 'CHARGE_KATEGORI',
+    jumlahPax: 10,
+    items: [
+      { jenis: 'MAKANAN', vendor: 'HOKBEN', namaItem: 'PAKET D', qty: 10, totalModal: 500000, chargePerItem: 15000 },
+      { jenis: 'MINUMAN', vendor: 'KOPI TUKU', namaItem: 'KST', qty: 10, totalModal: 270000, chargePerItem: 20000 },
+      { jenis: 'LAINNYA', vendor: 'ONGKIR', namaItem: 'GOSEND', qty: 1, totalModal: 20000, chargePerItem: 0 }
+    ]
+  });
+  assert.equal(mtgCharge.ok, true);
+  assert.equal(mtgCharge.totalModal, 790000);
+  assert.equal(mtgCharge.totalTagihan, 1140000); // 790k + 150k + 200k
+  assert.equal(mtgCharge.margin, 350000);
+
+  // Pastikan keduanya masuk Piutang Departemen & Rekap Harian 0 selisih
+  const rekap = await repo.ambilLaporanRekap('2026-12-09', '2026-12-09');
+  assert.equal(rekap.ringkasan.totalPenjualan, 2750000);
+  assert.equal(rekap.ringkasan.totalHPP, 1982500);
+  assert.equal(rekap.ringkasan.totalMarginKotor, 767500);
+  assert.equal(rekap.ringkasan.totalPiutangBaru, 2750000);
+  assert.equal(rekap.ringkasan.totalQRIS, 0);
+  assert.equal(rekap.ringkasan.selisihRekonsiliasi, 0);
+
+  // Pastikan ambilDaftarMeeting mengembalikan kedua order meeting beserta status piutangnya
+  const listMtg = await repo.ambilDaftarMeeting();
+  assert.equal(listMtg.daftar.length, 2);
+  assert.equal(listMtg.ringkasan.totalTagihan, 2750000);
+  assert.equal(listMtg.ringkasan.belumLunas, 2750000);
+});

@@ -2,6 +2,13 @@ name = "mig-cafe-pos"
 main = "src/worker.mjs"
 compatibility_date = "2025-03-01"
 
+# Custom Domain resmi MIG Cafe
+routes = [
+  { pattern = "migcafe.my.id", custom_domain = true },
+  { pattern = "www.migcafe.my.id", custom_domain = true },
+  { pattern = "kasir.migcafe.my.id", custom_domain = true }
+]
+
 # Aktifkan Workers Logs & Traces untuk pemantauan produksi (sesuai standar Cloudflare Workers)
 [observability]
 enabled = true
@@ -15,16 +22,12 @@ head_sampling_rate = 1.0
 directory = "./public"
 binding = "ASSETS"
 
-# Custom Domain resmi MIG Cafe
-routes = [
-  { pattern = "migcafe.my.id", custom_domain = true },
-  { pattern = "www.migcafe.my.id", custom_domain = true },
-  { pattern = "kasir.migcafe.my.id", custom_domain = true }
-]
-
-# Variabel konfigurasi (PIN kasir bisa diubah di dashboard Cloudflare -> Settings -> Variables & Secrets)
+# Variabel konfigurasi akun login (bisa diubah kapan saja di dashboard Cloudflare -> Settings -> Variables & Secrets)
 [vars]
 MIG_PIN = "1234"
+USER_ADMIN_PASS = "1234"
+USER_SIFA_PASS = "sifa123"
+USER_RATIH_PASS = "ratih123"
 
 # Binding Database SQLite Cloudflare D1 (Region APAC)
 [[d1_databases]]
