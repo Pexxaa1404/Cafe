@@ -4951,7 +4951,7 @@
       document.getElementById('judulRincianLPJ').textContent = `🧾 Rincian LPJ: ${u.judulUm} (${u.tglMulai} s/d ${u.tglSelesai})`;
       const statusTeks = u.selisihUm >= 0 ? `Pengembalian Sisa UM: ${rp(u.selisihUm)}` : `Kekurangan UM (Reimburse): ${rp(Math.abs(u.selisihUm))}`;
       document.getElementById('subJudulRincianLPJ').textContent = `UM Diterima: ${rp(u.nominalUm)} • Realisasi Belanja: ${rp(u.realisasiBelanja)} • ${statusTeks}`;
-      document.getElementById('btnExportSatuLPJ').setAttribute('onclick', `exportLPJExcel('${u.idUm}')`);
+      document.getElementById('btnExportSatuLPJ')?.setAttribute('onclick', `exportLPJExcel('${u.idUm}')`);
       document.getElementById('btnExportSatuLPJBRI')?.setAttribute('onclick', `exportLPJFormatBRI('${u.idUm}')`);
       const tglInput = document.getElementById('bljUmTanggal');
       if (tglInput && (!tglInput.value || tglInput.value < u.tglMulai || tglInput.value > u.tglSelesai)) {
