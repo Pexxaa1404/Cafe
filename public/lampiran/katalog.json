@@ -1,0 +1,133 @@
+{
+  "periode": [
+    {
+      "id": "2026-12-w3",
+      "label": "Minggu 3 Desember (14 – 18 Des 2026)",
+      "tglMulai": "2026-12-14",
+      "tglSelesai": "2026-12-18",
+      "headerPeriode": "14 – 18 DESEMBER 2026",
+      "items": [
+        {
+          "file": "/lampiran/2026-12-minggu-3/2026-12-16_01_ayam-taliwang-asad-12box.jpeg",
+          "tanggal": "2026-12-16",
+          "keterangan": "Ayam Taliwang As'ad — 12 box (Meeting OWL)",
+          "nominal": 711000,
+          "isGabungan": false,
+          "rincianGabungan": ""
+        },
+        {
+          "file": "/lampiran/2026-12-minggu-3/2026-12-16_02_kopi-tuku-12gelas.jpeg",
+          "tanggal": "2026-12-16",
+          "keterangan": "Kopi Tuku Fatmawati — 12 gelas (Meeting OWL)",
+          "nominal": 321000,
+          "isGabungan": false,
+          "rincianGabungan": ""
+        },
+        {
+          "file": "/lampiran/2026-12-minggu-3/2026-12-16_03_snack-box-bu-mey-15box.jpeg",
+          "tanggal": "2026-12-16",
+          "keterangan": "Nota Bu Mey — Snack Box 15 box (Meeting OWL)",
+          "nominal": 225000,
+          "isGabungan": false,
+          "rincianGabungan": ""
+        },
+        {
+          "file": "/lampiran/2026-12-minggu-3/2026-12-16_04_nota-syifa-reguler.jpeg",
+          "tanggal": "2026-12-16",
+          "keterangan": "Nota Syifa — Reguler Snack & Lunch tgl 16",
+          "nominal": 320000,
+          "isGabungan": false,
+          "rincianGabungan": ""
+        },
+        {
+          "file": "/lampiran/2026-12-minggu-3/2026-12-17_05_rme-enggal-sae-15box.jpeg",
+          "tanggal": "2026-12-17",
+          "keterangan": "RME / Enggal Sae CV — 15 box (Meeting OWL)",
+          "nominal": 682500,
+          "isGabungan": false,
+          "rincianGabungan": ""
+        },
+        {
+          "file": "/lampiran/2026-12-minggu-3/2026-12-17_06_toko-duta-indah-cleo-20pcs.jpeg",
+          "tanggal": "2026-12-17",
+          "keterangan": "Toko Duta Indah — Cleo 220ml 20 pcs (Persediaan)",
+          "nominal": 48000,
+          "isGabungan": false,
+          "rincianGabungan": ""
+        },
+        {
+          "file": "/lampiran/2026-12-minggu-3/2026-12-17_07_bebek-h-slamet-2box.jpeg",
+          "tanggal": "2026-12-17",
+          "keterangan": "Bebek Goreng H. Slamet — 2 box (Meeting OWL)",
+          "nominal": 84000,
+          "isGabungan": false,
+          "rincianGabungan": ""
+        },
+        {
+          "file": "/lampiran/2026-12-minggu-3/2026-12-17_08_snack-box-bu-mey-16box.jpeg",
+          "tanggal": "2026-12-17",
+          "keterangan": "Nota Bu Mey — Snack Box 16 box (Meeting OWL)",
+          "nominal": 240000,
+          "isGabungan": false,
+          "rincianGabungan": ""
+        },
+        {
+          "file": "/lampiran/2026-12-minggu-3/2026-12-17_09_nota-syifa-reguler.jpeg",
+          "tanggal": "2026-12-17",
+          "keterangan": "Nota Syifa — Reguler Snack & Lunch tgl 17",
+          "nominal": 327000,
+          "isGabungan": false,
+          "rincianGabungan": ""
+        },
+        {
+          "file": "/lampiran/2026-12-minggu-3/2026-12-18_10_pagi-sore-cipete-13box.jpeg",
+          "tanggal": "2026-12-18",
+          "keterangan": "Pagi Sore Cipete — 13 box (Meeting OWL)",
+          "nominal": 629200,
+          "isGabungan": false,
+          "rincianGabungan": ""
+        },
+        {
+          "file": "/lampiran/2026-12-minggu-3/2026-12-18_11_kopi-tuku-13gelas.jpeg",
+          "tanggal": "2026-12-18",
+          "keterangan": "Kopi Tuku Fatmawati — 13 gelas (Meeting OWL)",
+          "nominal": 360000,
+          "isGabungan": false,
+          "rincianGabungan": ""
+        },
+        {
+          "file": "/lampiran/2026-12-minggu-3/2026-12-18_12_tf-seabank-kopi-tuku.jpeg",
+          "tanggal": "2026-12-18",
+          "keterangan": "Bukti Transfer SeaBank ke Syifa — Kopi Tuku tgl 18",
+          "nominal": 360000,
+          "isGabungan": false,
+          "rincianGabungan": ""
+        },
+        {
+          "file": "/lampiran/2026-12-minggu-3/2026-12-18_13_snack-box-bu-mey-16box.jpeg",
+          "tanggal": "2026-12-18",
+          "keterangan": "Nota Bu Mey — Snack Box 16 box (Meeting OWL)",
+          "nominal": 240000,
+          "isGabungan": false,
+          "rincianGabungan": ""
+        },
+        {
+          "file": "/lampiran/2026-12-minggu-3/2026-12-18_14_nota-syifa-reguler.jpeg",
+          "tanggal": "2026-12-18",
+          "keterangan": "Nota Syifa — Reguler Snack & Lunch tgl 18",
+          "nominal": 118000,
+          "isGabungan": false,
+          "rincianGabungan": ""
+        },
+        {
+          "file": "/lampiran/2026-12-minggu-3/2026-12-18_15_tf-seabank-syifa-reguler.jpeg",
+          "tanggal": "2026-12-18",
+          "keterangan": "Bukti Transfer SeaBank ke Syifa — Reguler tgl 18",
+          "nominal": 118000,
+          "isGabungan": false,
+          "rincianGabungan": ""
+        }
+      ]
+    }
+  ]
+}

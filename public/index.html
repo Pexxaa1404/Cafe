@@ -1386,21 +1386,47 @@
         <div class="flex flex-wrap items-center justify-between gap-2">
           <h3 class="font-bold text-sm text-slate-800">📋 Daftar Tahap Uang Muka & Rincian LPJ</h3>
           <div class="flex flex-wrap items-center gap-2 text-xs">
-            <select id="filterStatusUM" onchange="renderTabelUM()" class="border border-slate-300 rounded-xl px-2.5 py-1.5 bg-white font-semibold">
-              <option value="ALL">Semua Status LPJ</option>
-              <option value="PENGEMBALIAN_UM">Pengembalian Sisa UM</option>
-              <option value="KEKURANGAN_UM">Kekurangan UM (Reimburse)</option>
-            </select>
-            <input id="cariUM" type="text" oninput="renderTabelUM()" placeholder="🔍 Cari judul UM..."
-              class="border border-slate-300 rounded-xl px-3 py-1.5 bg-white w-40" />
+            <button type="button" onclick="setPresetFilterUM('minggu_kemarin')" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 font-semibold px-2.5 py-1.5 rounded-xl" title="Filter periode 14 – 18 Desember 2026">
+              📅 14–18 Des
+            </button>
+            <button type="button" onclick="setPresetFilterUM('bulan_ini')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-2.5 py-1.5 rounded-xl">
+              Bulan Ini
+            </button>
+            <button type="button" onclick="setPresetFilterUM('semua')" class="bg-white hover:bg-slate-50 text-slate-600 border border-slate-300 font-semibold px-2.5 py-1.5 rounded-xl">
+              Reset
+            </button>
             <button onclick="exportLPJExcel()" class="bg-emerald-800 hover:bg-emerald-900 text-white font-semibold px-3.5 py-1.5 rounded-xl">
               📥 Export LPJ (.xlsx)
             </button>
-            <button onclick="exportLPJFormatBRI()" class="bg-blue-700 hover:bg-blue-800 text-white font-semibold px-3.5 py-1.5 rounded-xl" title="Download format resmi LPJ BRI Koperasi lengkap dengan rumus & tanda tangan">
+            <button onclick="exportLPJFormatBRI()" class="bg-blue-700 hover:bg-blue-800 text-white font-semibold px-3.5 py-1.5 rounded-xl" title="Download format resmi LPJ BRI Koperasi lengkap dengan rumus & tanda tangan (mengikuti filter aktif)">
               📊 LPJ Format BRI (.xlsx)
             </button>
           </div>
         </div>
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+          <div>
+            <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Dari Tanggal</label>
+            <input id="filterUmMulai" type="date" onchange="renderTabelUM()" class="w-full border border-slate-300 rounded-lg px-2 py-1 bg-white font-semibold" />
+          </div>
+          <div>
+            <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Sampai Tanggal</label>
+            <input id="filterUmSelesai" type="date" onchange="renderTabelUM()" class="w-full border border-slate-300 rounded-lg px-2 py-1 bg-white font-semibold" />
+          </div>
+          <div>
+            <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Status LPJ</label>
+            <select id="filterStatusUM" onchange="renderTabelUM()" class="w-full border border-slate-300 rounded-lg px-2 py-1 bg-white font-semibold">
+              <option value="ALL">Semua Status LPJ</option>
+              <option value="PENGEMBALIAN_UM">Pengembalian Sisa UM</option>
+              <option value="KEKURANGAN_UM">Kekurangan UM (Reimburse)</option>
+            </select>
+          </div>
+          <div class="col-span-2">
+            <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Cari Judul UM / Item</label>
+            <input id="cariUM" type="text" oninput="renderTabelUM()" placeholder="🔍 Cari judul UM atau tanggal..."
+              class="w-full border border-slate-300 rounded-lg px-2.5 py-1 bg-white" />
+          </div>
+        </div>
+        <div id="infoFilterUM" class="text-[11px] text-slate-500 font-medium"></div>
         <div class="overflow-x-auto">
           <table class="w-full text-xs text-left border-collapse">
             <thead class="bg-slate-100 text-slate-700">
@@ -1426,7 +1452,10 @@
             <h3 id="judulRincianLPJ" class="font-bold text-sm text-emerald-900">🧾 Rincian Belanja LPJ</h3>
             <p id="subJudulRincianLPJ" class="text-xs text-slate-500"></p>
           </div>
-          <div class="flex gap-2">
+          <div class="flex flex-wrap gap-2">
+            <button id="btnExportSatuLPJBRI" onclick="" class="bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold px-3 py-1.5 rounded-xl">
+              📊 LPJ BRI Ini (.xlsx)
+            </button>
             <button id="btnExportSatuLPJ" onclick="" class="bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold px-3 py-1.5 rounded-xl">
               📥 Download LPJ Ini (.xlsx)
             </button>
@@ -1435,6 +1464,38 @@
             </button>
           </div>
         </div>
+        <!-- FILTER RINCIAN BELANJA LPJ -->
+        <div class="grid grid-cols-2 sm:grid-cols-6 gap-2 text-xs bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+          <div>
+            <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Dari Tanggal</label>
+            <input id="filterRincianMulai" type="date" onchange="renderTabelRincianLPJ()" class="w-full border border-slate-300 rounded-lg px-2 py-1 bg-white font-semibold" />
+          </div>
+          <div>
+            <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Sampai Tanggal</label>
+            <input id="filterRincianSelesai" type="date" onchange="renderTabelRincianLPJ()" class="w-full border border-slate-300 rounded-lg px-2 py-1 bg-white font-semibold" />
+          </div>
+          <div>
+            <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Kategori</label>
+            <select id="filterRincianKategori" onchange="renderTabelRincianLPJ()" class="w-full border border-slate-300 rounded-lg px-2 py-1 bg-white font-semibold">
+              <option value="ALL">Semua Kategori</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Vendor / Toko</label>
+            <select id="filterRincianVendor" onchange="renderTabelRincianLPJ()" class="w-full border border-slate-300 rounded-lg px-2 py-1 bg-white font-semibold">
+              <option value="ALL">Semua Vendor</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Cari Item / Ket</label>
+            <input id="cariRincianLPJ" type="text" oninput="renderTabelRincianLPJ()" placeholder="🔍 Nama barang..." class="w-full border border-slate-300 rounded-lg px-2 py-1 bg-white" />
+          </div>
+          <div class="flex items-end gap-1">
+            <button type="button" onclick="setPresetFilterRincian('14_18_des')" class="flex-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 font-semibold px-2 py-1 rounded-lg" title="Filter 14 – 18 Des 2026">14–18 Des</button>
+            <button type="button" onclick="setPresetFilterRincian('reset')" class="bg-white hover:bg-slate-100 text-slate-600 border border-slate-300 font-semibold px-2 py-1 rounded-lg">Reset</button>
+          </div>
+        </div>
+        <div id="infoFilterRincianLPJ" class="text-[11px] text-emerald-800 font-semibold"></div>
         <form onsubmit="simpanBelanjaUM(event)" class="grid grid-cols-2 sm:grid-cols-8 gap-2 text-xs bg-emerald-50/70 p-3 rounded-xl border border-emerald-200/70">
           <input id="bljUmTanggal" type="date" required class="border border-slate-300 bg-white rounded-lg px-2.5 py-1.5" />
           <input id="bljUmNama" type="text" required placeholder="Nama barang / keperluan..." class="sm:col-span-2 border border-slate-300 bg-white rounded-lg px-2.5 py-1.5 font-medium" />
@@ -1478,6 +1539,11 @@
             <p class="text-xs text-slate-500 mt-0.5">Upload semua foto nota &amp; bukti transfer, otomatis diurutkan sesuai tanggal dalam grid 2×2 (hemat kertas) lengkap dengan header penjelasan.</p>
           </div>
           <div class="flex flex-wrap items-center gap-2 text-xs">
+            <button type="button" id="btnMuatArsipStruk" onclick="muatArsipStrukTersimpan('2026-12-w3')"
+              class="bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold px-3 py-1.5 rounded-xl transition"
+              title="Muat 15 foto struk Minggu 3 (14–18 Des 2026) yang sudah dikategorikan di sistem">
+              📂 Muat Arsip Minggu 3 (14–18 Des)
+            </button>
             <label class="cursor-pointer bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 font-bold px-3 py-1.5 rounded-xl transition">
               📷 Pilih Foto Nota
               <input id="inputFotoLampiranWord" type="file" accept="image/*" multiple onchange="tambahFotoLampiranWord(this.files)" class="hidden" />
@@ -1499,7 +1565,7 @@
           </div>
           <div>
             <label class="block text-[11px] font-semibold text-slate-500 mb-1">Periode (muncul di Header)</label>
-            <input id="wordHeaderPeriode" type="text" placeholder="Contoh: 14 – 18 DESEMBER 2026"
+            <input id="wordHeaderPeriode" type="text" value="14 – 18 DESEMBER 2026" placeholder="Contoh: 14 – 18 DESEMBER 2026"
               class="w-full border border-slate-300 rounded-xl px-3 py-1.5 font-semibold" />
           </div>
           <div>
@@ -1508,6 +1574,34 @@
               class="w-full border border-slate-300 rounded-xl px-3 py-1.5" />
           </div>
         </div>
+        <!-- FILTER FOTO LAMPIRAN WORD -->
+        <div class="grid grid-cols-2 sm:grid-cols-6 gap-2 text-xs bg-indigo-50/60 p-2.5 rounded-xl border border-indigo-100">
+          <div>
+            <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Filter Dari Tgl</label>
+            <input id="wordFilterMulai" type="date" onchange="renderFotoLampiranWord()" class="w-full border border-slate-300 rounded-lg px-2 py-1 bg-white font-semibold" />
+          </div>
+          <div>
+            <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Filter Sampai Tgl</label>
+            <input id="wordFilterSelesai" type="date" onchange="renderFotoLampiranWord()" class="w-full border border-slate-300 rounded-lg px-2 py-1 bg-white font-semibold" />
+          </div>
+          <div>
+            <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Jenis Struk</label>
+            <select id="wordFilterJenis" onchange="renderFotoLampiranWord()" class="w-full border border-slate-300 rounded-lg px-2 py-1 bg-white font-semibold">
+              <option value="ALL">Semua Foto</option>
+              <option value="GABUNGAN">Struk Gabungan (Mandiri/TF)</option>
+              <option value="BIASA">Nota Biasa</option>
+            </select>
+          </div>
+          <div class="col-span-2">
+            <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Cari Keterangan / Item</label>
+            <input id="wordFilterCari" type="text" oninput="renderFotoLampiranWord()" placeholder="🔍 Cari keterangan atau item gabungan..." class="w-full border border-slate-300 rounded-lg px-2.5 py-1 bg-white" />
+          </div>
+          <div class="flex items-end gap-1">
+            <button type="button" onclick="setPresetFilterWord('14_18_des')" class="flex-1 bg-indigo-700 hover:bg-indigo-800 text-white font-semibold px-2 py-1 rounded-lg">14–18 Des</button>
+            <button type="button" onclick="setPresetFilterWord('reset')" class="bg-white hover:bg-slate-100 text-slate-600 border border-slate-300 font-semibold px-2 py-1 rounded-lg">Semua</button>
+          </div>
+        </div>
+        <div id="infoFilterWordLampiran" class="text-[11px] text-indigo-800 font-medium"></div>
         <div id="listFotoLampiranWord" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
           <div class="col-span-full py-6 text-center text-slate-400 border border-dashed border-slate-200 rounded-xl">
             Belum ada foto dipilih. Klik <b>📷 Pilih Foto Nota</b> di atas (bisa pilih banyak sekaligus).
@@ -4754,18 +4848,60 @@
     }
 
     // ==================== TAB 4: UANG MUKA (UM) & LPJ ====================
-    function renderTabelUM() {
-      const tbody = document.getElementById('tbodyUM');
+    function setPresetFilterUM(preset) {
+      const elMulai = document.getElementById('filterUmMulai');
+      const elSelesai = document.getElementById('filterUmSelesai');
+      const elStatus = document.getElementById('filterStatusUM');
+      const elCari = document.getElementById('cariUM');
+      if (preset === 'minggu_kemarin') {
+        if (elMulai) elMulai.value = '2026-12-14';
+        if (elSelesai) elSelesai.value = '2026-12-18';
+      } else if (preset === 'bulan_ini') {
+        const ref = STATE.tanggalHariIni || '2026-12-19';
+        const ym = ref.slice(0, 7);
+        if (elMulai) elMulai.value = `${ym}-01`;
+        if (elSelesai) elSelesai.value = `${ym}-31`;
+      } else {
+        if (elMulai) elMulai.value = '';
+        if (elSelesai) elSelesai.value = '';
+        if (elStatus) elStatus.value = 'ALL';
+        if (elCari) elCari.value = '';
+      }
+      renderTabelUM();
+    }
+
+    function ambilDaftarUMTerfilter() {
       const fStatus = document.getElementById('filterStatusUM')?.value || 'ALL';
+      const fMulai = document.getElementById('filterUmMulai')?.value || '';
+      const fSelesai = document.getElementById('filterUmSelesai')?.value || '';
       const q = (document.getElementById('cariUM')?.value || '').trim().toUpperCase();
-      const list = STATE.uangMukaList.filter(u => {
+      return (STATE.uangMukaList || []).filter(u => {
         const status = u.selisihUm >= 0 ? 'PENGEMBALIAN_UM' : 'KEKURANGAN_UM';
         const cocokStatus = fStatus === 'ALL' || status === fStatus;
-        const cocokCari = !q || String(u.judulUm).toUpperCase().includes(q) || String(u.tglMulai).includes(q);
-        return cocokStatus && cocokCari;
+        const cocokTgl = (!fMulai || String(u.tglSelesai) >= fMulai) && (!fSelesai || String(u.tglMulai) <= fSelesai);
+        const cocokCari = !q
+          || String(u.judulUm).toUpperCase().includes(q)
+          || String(u.tglMulai).includes(q)
+          || String(u.tglSelesai).includes(q)
+          || (u.rincianBelanja || []).some(r => String(r.namaProduk || '').toUpperCase().includes(q) || String(r.vendor || '').toUpperCase().includes(q));
+        return cocokStatus && cocokTgl && cocokCari;
       });
+    }
+
+    function renderTabelUM() {
+      const tbody = document.getElementById('tbodyUM');
+      const list = ambilDaftarUMTerfilter();
+      const fMulai = document.getElementById('filterUmMulai')?.value || '';
+      const fSelesai = document.getElementById('filterUmSelesai')?.value || '';
+      const infoEl = document.getElementById('infoFilterUM');
+      if (infoEl) {
+        const totUm = list.reduce((a, u) => a + (Number(u.nominalUm) || 0), 0);
+        const totReal = list.reduce((a, u) => a + (Number(u.realisasiBelanja) || 0), 0);
+        const periodeTxt = (fMulai || fSelesai) ? ` • Periode: ${fMulai || '...'} s/d ${fSelesai || '...'}` : '';
+        infoEl.textContent = `Menampilkan ${list.length} dari ${(STATE.uangMukaList || []).length} tahap UM${periodeTxt} • Total UM: ${rp(totUm)} • Realisasi: ${rp(totReal)}`;
+      }
       if (list.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" class="text-center py-8 text-slate-400">Tidak ada data Uang Muka yang cocok.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="7" class="text-center py-8 text-slate-400">Tidak ada data Uang Muka yang cocok dengan filter.</td></tr>`;
         return;
       }
       tbody.innerHTML = list.map(u => {
@@ -4806,26 +4942,59 @@
       }
     }
 
-    function lihatRincianLPJ(idUm, scroll = true) {
-      const u = STATE.uangMukaList.find(x => x.idUm === idUm);
-      if (!u) return;
-      STATE.umAktifLPJ = idUm;
-      const panel = document.getElementById('panelRincianLPJ');
-      const rincian = u.rincianBelanja || [];
-      document.getElementById('judulRincianLPJ').textContent = `🧾 Rincian LPJ: ${u.judulUm} (${u.tglMulai} s/d ${u.tglSelesai})`;
-      const statusTeks = u.selisihUm >= 0 ? `Pengembalian Sisa UM: ${rp(u.selisihUm)}` : `Kekurangan UM (Reimburse): ${rp(Math.abs(u.selisihUm))}`;
-      document.getElementById('subJudulRincianLPJ').textContent = `UM Diterima: ${rp(u.nominalUm)} • Realisasi Belanja: ${rp(u.realisasiBelanja)} • ${statusTeks}`;
-      document.getElementById('btnExportSatuLPJ').setAttribute('onclick', `exportLPJExcel('${u.idUm}')`);
-      const tglInput = document.getElementById('bljUmTanggal');
-      if (tglInput && (!tglInput.value || tglInput.value < u.tglMulai || tglInput.value > u.tglSelesai)) {
-        tglInput.value = u.tglMulai;
-      }
-
-      const tbody = document.getElementById('tbodyRincianLPJ');
-      if (rincian.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="9" class="text-center py-6 text-slate-400">Belum ada belanja pada rentang tanggal UM ini. Tambahkan item pembelian lewat form hijau di atas.</td></tr>`;
+    function setPresetFilterRincian(preset) {
+      const elMulai = document.getElementById('filterRincianMulai');
+      const elSelesai = document.getElementById('filterRincianSelesai');
+      const elKat = document.getElementById('filterRincianKategori');
+      const elVnd = document.getElementById('filterRincianVendor');
+      const elCari = document.getElementById('cariRincianLPJ');
+      if (preset === '14_18_des') {
+        if (elMulai) elMulai.value = '2026-12-14';
+        if (elSelesai) elSelesai.value = '2026-12-18';
       } else {
-        tbody.innerHTML = rincian.map(r => `
+        if (elMulai) elMulai.value = '';
+        if (elSelesai) elSelesai.value = '';
+        if (elKat) elKat.value = 'ALL';
+        if (elVnd) elVnd.value = 'ALL';
+        if (elCari) elCari.value = '';
+      }
+      renderTabelRincianLPJ();
+    }
+
+    function ambilRincianLPJTerfilter(u) {
+      const rincian = u?.rincianBelanja || [];
+      const fMulai = document.getElementById('filterRincianMulai')?.value || '';
+      const fSelesai = document.getElementById('filterRincianSelesai')?.value || '';
+      const fKat = document.getElementById('filterRincianKategori')?.value || 'ALL';
+      const fVnd = document.getElementById('filterRincianVendor')?.value || 'ALL';
+      const q = (document.getElementById('cariRincianLPJ')?.value || '').trim().toUpperCase();
+      return rincian.filter(r => {
+        const cocokTgl = (!fMulai || String(r.tanggal) >= fMulai) && (!fSelesai || String(r.tanggal) <= fSelesai);
+        const cocokKat = fKat === 'ALL' || r.kategori === fKat;
+        const cocokVnd = fVnd === 'ALL' || r.vendor === fVnd;
+        const cocokCari = !q
+          || String(r.namaProduk || '').toUpperCase().includes(q)
+          || String(r.vendor || '').toUpperCase().includes(q)
+          || String(r.keterangan || '').toUpperCase().includes(q);
+        return cocokTgl && cocokKat && cocokVnd && cocokCari;
+      });
+    }
+
+    function renderTabelRincianLPJ() {
+      const u = STATE.uangMukaList.find(x => x.idUm === STATE.umAktifLPJ);
+      if (!u) return;
+      const allRincian = u.rincianBelanja || [];
+      const filtered = ambilRincianLPJTerfilter(u);
+      const totalFiltered = filtered.reduce((a, r) => a + (Number(r.totalHpp) || 0), 0);
+      const infoEl = document.getElementById('infoFilterRincianLPJ');
+      if (infoEl) {
+        infoEl.textContent = `Menampilkan ${filtered.length} dari ${allRincian.length} item belanja • Subtotal terfilter: ${rp(totalFiltered)}`;
+      }
+      const tbody = document.getElementById('tbodyRincianLPJ');
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="9" class="text-center py-6 text-slate-400">Tidak ada item belanja yang cocok dengan filter ini.</td></tr>`;
+      } else {
+        tbody.innerHTML = filtered.map(r => `
           <tr class="hover:bg-slate-50">
             <td class="p-2 whitespace-nowrap">${r.tanggal}</td>
             <td class="p-2 font-bold text-slate-800">${r.namaProduk}</td>
@@ -4842,11 +5011,57 @@
           </tr>
         `).join('') + `
           <tr class="bg-emerald-50 font-bold text-emerald-950">
-            <td colspan="6" class="p-2 text-right">TOTAL REALISASI BELANJA LPJ</td>
-            <td class="p-2 text-right">${rp(u.realisasiBelanja)}</td>
+            <td colspan="6" class="p-2 text-right">TOTAL REALISASI BELANJA LPJ (${filtered.length} Item)</td>
+            <td class="p-2 text-right">${rp(totalFiltered)}</td>
             <td colspan="2" class="p-2"></td>
           </tr>`;
       }
+    }
+
+    function lihatRincianLPJ(idUm, scroll = true) {
+      const u = STATE.uangMukaList.find(x => x.idUm === idUm);
+      if (!u) return;
+      const gantiUM = STATE.umAktifLPJ !== idUm;
+      STATE.umAktifLPJ = idUm;
+      const panel = document.getElementById('panelRincianLPJ');
+      const rincian = u.rincianBelanja || [];
+      document.getElementById('judulRincianLPJ').textContent = `🧾 Rincian LPJ: ${u.judulUm} (${u.tglMulai} s/d ${u.tglSelesai})`;
+      const statusTeks = u.selisihUm >= 0 ? `Pengembalian Sisa UM: ${rp(u.selisihUm)}` : `Kekurangan UM (Reimburse): ${rp(Math.abs(u.selisihUm))}`;
+      document.getElementById('subJudulRincianLPJ').textContent = `UM Diterima: ${rp(u.nominalUm)} • Realisasi Belanja: ${rp(u.realisasiBelanja)} • ${statusTeks}`;
+      document.getElementById('btnExportSatuLPJ').setAttribute('onclick', `exportLPJExcel('${u.idUm}')`);
+      document.getElementById('btnExportSatuLPJBRI')?.setAttribute('onclick', `exportLPJFormatBRI('${u.idUm}')`);
+      const tglInput = document.getElementById('bljUmTanggal');
+      if (tglInput && (!tglInput.value || tglInput.value < u.tglMulai || tglInput.value > u.tglSelesai)) {
+        tglInput.value = u.tglMulai;
+      }
+
+      // Isi dropdown Kategori & Vendor dari rincian UM ini
+      const selKat = document.getElementById('filterRincianKategori');
+      const prevKat = gantiUM ? 'ALL' : (selKat?.value || 'ALL');
+      if (selKat) {
+        const kats = Array.from(new Set(rincian.map(r => r.kategori).filter(Boolean))).sort();
+        selKat.innerHTML = `<option value="ALL">Semua Kategori</option>` + kats.map(k => `<option value="${k}">${k}</option>`).join('');
+        selKat.value = kats.includes(prevKat) ? prevKat : 'ALL';
+      }
+      const selVnd = document.getElementById('filterRincianVendor');
+      const prevVnd = gantiUM ? 'ALL' : (selVnd?.value || 'ALL');
+      if (selVnd) {
+        const vnds = Array.from(new Set(rincian.map(r => r.vendor).filter(Boolean))).sort();
+        selVnd.innerHTML = `<option value="ALL">Semua Vendor</option>` + vnds.map(v => `<option value="${v}">${v}</option>`).join('');
+        selVnd.value = vnds.includes(prevVnd) ? prevVnd : 'ALL';
+      }
+      if (gantiUM) {
+        const fUmM = document.getElementById('filterUmMulai')?.value || '';
+        const fUmS = document.getElementById('filterUmSelesai')?.value || '';
+        const elM = document.getElementById('filterRincianMulai');
+        const elS = document.getElementById('filterRincianSelesai');
+        if (elM) elM.value = fUmM;
+        if (elS) elS.value = fUmS;
+        const elC = document.getElementById('cariRincianLPJ');
+        if (elC) elC.value = '';
+      }
+
+      renderTabelRincianLPJ();
       panel.classList.remove('hidden');
       if (scroll) panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
@@ -4920,29 +5135,40 @@
         return;
       }
       const daftar = targetIdUm
-        ? STATE.uangMukaList.filter(u => u.idUm === targetIdUm)
-        : STATE.uangMukaList;
+        ? (STATE.uangMukaList || []).filter(u => u.idUm === targetIdUm)
+        : ambilDaftarUMTerfilter();
       if (daftar.length === 0) {
-        toast('Belum ada data Uang Muka untuk di-export.', true);
+        toast('Belum ada data Uang Muka yang cocok untuk di-export.', true);
         return;
       }
+      const fUmM = document.getElementById('filterUmMulai')?.value || '';
+      const fUmS = document.getElementById('filterUmSelesai')?.value || '';
+      const getItemsForUM = (u) => {
+        if (targetIdUm && STATE.umAktifLPJ === targetIdUm) return ambilRincianLPJTerfilter(u);
+        return (u.rincianBelanja || []).filter(r => (!fUmM || String(r.tanggal) >= fUmM) && (!fUmS || String(r.tanggal) <= fUmS));
+      };
 
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, buildStyledSheet(
         'LAPORAN PERTANGGUNGJAWABAN (LPJ) UANG MUKA — MIG CAFE',
-        `Dicetak ${STATE.tanggalHariIni || ''} (${daftar.length} tahap UM)`,
+        `Dicetak ${STATE.tanggalHariIni || ''} (${daftar.length} tahap UM${(fUmM || fUmS) ? ` • Filter ${fUmM || '...'} s/d ${fUmS || '...'}` : ''})`,
         ['Judul Tahap UM', 'Mulai', 'Selesai', 'Nominal UM (Rp)', 'Realisasi Belanja (Rp)', 'Selisih (Rp)', 'Status LPJ', 'Jml Item'],
-        daftar.map(u => [
-          u.judulUm, u.tglMulai, u.tglSelesai, u.nominalUm, u.realisasiBelanja,
-          Math.abs(u.selisihUm), u.selisihUm >= 0 ? 'Pengembalian Sisa UM' : 'Kekurangan UM (Reimburse)',
-          (u.rincianBelanja || []).length
-        ]),
+        daftar.map(u => {
+          const items = getItemsForUM(u);
+          const realisasi = items.reduce((a, r) => a + (Number(r.totalHpp) || 0), 0);
+          const selisih = (Number(u.nominalUm) || 0) - realisasi;
+          return [
+            u.judulUm, u.tglMulai, u.tglSelesai, u.nominalUm, realisasi,
+            Math.abs(selisih), selisih >= 0 ? 'Pengembalian Sisa UM' : 'Kekurangan UM (Reimburse)',
+            items.length
+          ];
+        }),
         { numCols: [3, 4, 5, 7], sumCols: [3, 4, 7] }
       ), 'Ringkasan_LPJ_UM');
 
       const detailRows = [];
       daftar.forEach(u => {
-        (u.rincianBelanja || []).forEach(r => {
+        getItemsForUM(u).forEach(r => {
           detailRows.push([u.judulUm, r.tanggal, r.namaProduk, r.kategori, r.vendor, r.qty, r.hargaBeli, r.totalHpp, r.keterangan || '-']);
         });
       });
@@ -4956,7 +5182,7 @@
 
       const namaFile = targetIdUm
         ? `LPJ_${daftar[0].judulUm.replace(/[^a-zA-Z0-9_-]/g, '_')}.xlsx`
-        : `LPJ_Uang_Muka_MIG_Cafe_${STATE.tanggalHariIni || 'ALL'}.xlsx`;
+        : `LPJ_Uang_Muka_MIG_Cafe_${(fUmM && fUmS) ? `${fUmM}_sd_${fUmS}` : (STATE.tanggalHariIni || 'ALL')}.xlsx`;
       XLSX.writeFile(wb, namaFile);
       toast('File Excel LPJ rapi (.xlsx) berhasil didownload!');
     }
@@ -7010,11 +7236,18 @@
     // =========================================================================
     // 1. EXPORT LPJ FORMAT RESMI BRI KOPERASI (.xlsx)
     // =========================================================================
-    function exportLPJFormatBRI() {
-      const umList = STATE.daftarUM || [];
-      if (umList.length === 0) {
-        return toast('Belum ada data Uang Muka (UM) untuk diekspor.', true);
+    function exportLPJFormatBRI(targetIdUm = null) {
+      if (typeof XLSX === 'undefined') {
+        return toast('Library Excel sedang dimuat, coba lagi sebentar.', true);
       }
+      const umList = targetIdUm
+        ? (STATE.uangMukaList || []).filter(u => u.idUm === targetIdUm)
+        : ambilDaftarUMTerfilter();
+      if (umList.length === 0) {
+        return toast('Belum ada data Uang Muka (UM) yang cocok untuk diekspor.', true);
+      }
+      const fUmM = document.getElementById('filterUmMulai')?.value || '';
+      const fUmS = document.getElementById('filterUmSelesai')?.value || '';
       const wb = XLSX.utils.book_new();
       const borderThin = {
         top: { style: 'thin', color: { rgb: '94A3B8' } },
@@ -7024,7 +7257,11 @@
       };
 
       umList.forEach((um, sIdx) => {
-        const items = Array.isArray(um.rincianBelanja) ? um.rincianBelanja : [];
+        const items = (targetIdUm && STATE.umAktifLPJ === targetIdUm)
+          ? ambilRincianLPJTerfilter(um)
+          : (Array.isArray(um.rincianBelanja) ? um.rincianBelanja : []).filter(r =>
+              (!fUmM || String(r.tanggal) >= fUmM) && (!fUmS || String(r.tanggal) <= fUmS)
+            );
         const rows = [];
         rows.push(['', '', '', '', '', '', '', '', '']);
         rows.push(['', '', '', 'LAPORAN PERTANGGUNGJAWABAN BRI', '', '', '', '', '']);
@@ -7046,15 +7283,15 @@
 
         // Baris 13: Saldo UM
         rows.push([
-          '', 1, um.tglMulai || '', 'Saldo', um.judul || `UM Tahap ${sIdx + 1}`,
-          Number(um.nominalUM) || 0, null, { f: `F${dataStartRow}` }, ''
+          '', 1, um.tglMulai || '', 'Saldo', um.judulUm || um.judul || `UM Tahap ${sIdx + 1}`,
+          Number(um.nominalUm ?? um.nominalUM) || 0, null, { f: `F${dataStartRow}` }, ''
         ]);
 
         // Baris rincian belanja
         items.forEach((it, idx) => {
           const rNum = dataStartRow + 1 + idx;
           const prevR = rNum - 1;
-          const total = Number(it.totalBelanja ?? ((Number(it.qty) || 1) * (Number(it.hargaBeli) || 0))) || 0;
+          const total = Number(it.totalHpp ?? it.totalBelanja ?? ((Number(it.qty) || 1) * (Number(it.hargaBeli) || 0))) || 0;
           rows.push([
             '',
             idx + 2,
@@ -7128,37 +7365,143 @@
           }
         }
 
-        const safeName = String(um.judul || `LPJ_${sIdx + 1}`).replace(/[\\/*?:[\]]/g, '').slice(0, 30);
+        const safeName = String(um.judulUm || um.judul || `LPJ_${sIdx + 1}`).replace(/[\\/*?:[\]]/g, '').slice(0, 30);
         XLSX.utils.book_append_sheet(wb, ws, safeName || `LPJ_${sIdx + 1}`);
       });
 
-      const fname = `LPJ_UM_Cafe_BRI_${STATE.tanggalHariIni || hariIniWIB()}.xlsx`;
+      const periodeSuffix = (fUmM && fUmS) ? `${fUmM}_sd_${fUmS}` : (STATE.tanggalHariIni || hariIniWIB());
+      const fname = `LPJ_UM_Cafe_BRI_${periodeSuffix}.xlsx`;
       XLSX.writeFile(wb, fname);
       toast(`LPJ Format BRI (${fname}) berhasil di-download!`);
     }
 
     // =========================================================================
     // 2. GENERATOR LAMPIRAN FOTO NOTA KE WORD (.docx) — 4 FOTO / HALAMAN + HEADER
+    //    + DUKUNGAN STRUK GABUNGAN (TRANSFER MANDIRI / BEBERAPA NOTA)
     // =========================================================================
     const WORD_LAMPIRAN_STATE = { items: [] };
+
+    async function muatArsipStrukTersimpan(periodeId = '2026-12-w3') {
+      const btn = document.getElementById('btnMuatArsipStruk');
+      if (btn) { btn.disabled = true; btn.textContent = 'Memuat arsip...'; }
+      try {
+        const res = await fetch('/lampiran/katalog.json?v=' + Date.now());
+        if (!res.ok) throw new Error('Katalog arsip struk belum tersedia.');
+        const data = await res.json();
+        const grup = (data.periode || []).find(p => p.id === periodeId) || (data.periode || [])[0];
+        if (!grup || !Array.isArray(grup.items) || grup.items.length === 0) {
+          throw new Error('Belum ada foto struk pada arsip periode ini.');
+        }
+        // Set filter & header periode otomatis
+        const elM = document.getElementById('wordFilterMulai');
+        const elS = document.getElementById('wordFilterSelesai');
+        const elP = document.getElementById('wordHeaderPeriode');
+        if (elM) elM.value = grup.tglMulai || '';
+        if (elS) elS.value = grup.tglSelesai || '';
+        if (elP) elP.value = grup.headerPeriode || '';
+
+        let dimuat = 0;
+        for (const meta of grup.items) {
+          // Hindari duplikasi kalau arsip sudah pernah dimuat
+          if (WORD_LAMPIRAN_STATE.items.some(x => x.arsipPath === meta.file)) continue;
+          const imgRes = await fetch(meta.file);
+          if (!imgRes.ok) continue;
+          const blob = await imgRes.blob();
+          const url = URL.createObjectURL(blob);
+          WORD_LAMPIRAN_STATE.items.push({
+            id: 'ARSIP-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+            arsipPath: meta.file,
+            file: blob,
+            url,
+            tanggal: meta.tanggal,
+            keterangan: meta.keterangan,
+            nominal: Number(meta.nominal) || 0,
+            isGabungan: !!meta.isGabungan,
+            rincianGabungan: meta.rincianGabungan || ''
+          });
+          dimuat++;
+        }
+        renderFotoLampiranWord();
+        toast(dimuat > 0
+          ? `${dimuat} foto struk (${grup.label}) berhasil dimuat!`
+          : `Semua foto arsip (${grup.label}) sudah ada di daftar.`);
+      } catch (err) {
+        toast('Gagal memuat arsip struk: ' + err.message, true);
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = '📂 Muat Arsip Minggu 3 (14–18 Des)'; }
+      }
+    }
+
+    function setPresetFilterWord(preset) {
+      const elM = document.getElementById('wordFilterMulai');
+      const elS = document.getElementById('wordFilterSelesai');
+      const elJ = document.getElementById('wordFilterJenis');
+      const elC = document.getElementById('wordFilterCari');
+      const elP = document.getElementById('wordHeaderPeriode');
+      if (preset === '14_18_des') {
+        if (elM) elM.value = '2026-12-14';
+        if (elS) elS.value = '2026-12-18';
+        if (elP) elP.value = '14 – 18 DESEMBER 2026';
+      } else {
+        if (elM) elM.value = '';
+        if (elS) elS.value = '';
+        if (elJ) elJ.value = 'ALL';
+        if (elC) elC.value = '';
+      }
+      renderFotoLampiranWord();
+    }
+
+    function ambilFotoLampiranTerfilter() {
+      const fM = document.getElementById('wordFilterMulai')?.value || '';
+      const fS = document.getElementById('wordFilterSelesai')?.value || '';
+      const fJ = document.getElementById('wordFilterJenis')?.value || 'ALL';
+      const q = (document.getElementById('wordFilterCari')?.value || '').trim().toUpperCase();
+      return WORD_LAMPIRAN_STATE.items
+        .map((it, idx) => ({ it, idx }))
+        .filter(({ it }) => {
+          const cocokTgl = (!fM || String(it.tanggal) >= fM) && (!fS || String(it.tanggal) <= fS);
+          const cocokJenis = fJ === 'ALL' || (fJ === 'GABUNGAN' ? !!it.isGabungan : !it.isGabungan);
+          const cocokCari = !q
+            || String(it.keterangan || '').toUpperCase().includes(q)
+            || String(it.rincianGabungan || '').toUpperCase().includes(q);
+          return cocokTgl && cocokJenis && cocokCari;
+        });
+    }
+
+    function ambilSemuaItemBelanjaLPJ() {
+      const fM = document.getElementById('wordFilterMulai')?.value || '';
+      const fS = document.getElementById('wordFilterSelesai')?.value || '';
+      const list = [];
+      (STATE.uangMukaList || []).forEach(u => {
+        (u.rincianBelanja || []).forEach(r => {
+          if ((!fM || String(r.tanggal) >= fM) && (!fS || String(r.tanggal) <= fS)) {
+            list.push(r);
+          }
+        });
+      });
+      return list.sort((a, b) => String(a.tanggal).localeCompare(String(b.tanggal)));
+    }
 
     function tambahFotoLampiranWord(fileList) {
       const files = Array.from(fileList || []);
       if (files.length === 0) return;
-      const defaultTgl = STATE.tanggalHariIni || hariIniWIB();
+      const defaultTgl = document.getElementById('wordFilterMulai')?.value || STATE.tanggalHariIni || hariIniWIB();
       files.forEach((file) => {
         const url = URL.createObjectURL(file);
         const cleanName = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ');
         // Coba deteksi tanggal YYYY-MM-DD dari nama file
         const m = file.name.match(/(20\d{2})[-_]?(\d{2})[-_]?(\d{2})/);
         const tglAuto = m ? `${m[1]}-${m[2]}-${m[3]}` : defaultTgl;
+        const isAutoGabungan = /mandiri|gabung|transfer|tf\b/i.test(cleanName);
         WORD_LAMPIRAN_STATE.items.push({
           id: 'IMG-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
           file,
           url,
           tanggal: tglAuto,
-          keterangan: cleanName.slice(0, 45),
-          nominal: 0
+          keterangan: cleanName.slice(0, 55),
+          nominal: 0,
+          isGabungan: isAutoGabungan,
+          rincianGabungan: ''
         });
       });
       const inp = document.getElementById('inputFotoLampiranWord');
@@ -7169,7 +7512,29 @@
     function updateFotoLampiranWord(idx, field, val) {
       const it = WORD_LAMPIRAN_STATE.items[idx];
       if (!it) return;
-      it[field] = field === 'nominal' ? Math.max(0, Math.round(Number(val) || 0)) : val;
+      if (field === 'nominal') {
+        it.nominal = Math.max(0, Math.round(Number(val) || 0));
+      } else if (field === 'isGabungan') {
+        it.isGabungan = !!val;
+        renderFotoLampiranWord();
+      } else {
+        it[field] = val;
+      }
+    }
+
+    function tambahItemLPJKeStrukGabungan(idx, selectEl) {
+      const val = selectEl.value;
+      if (!val) return;
+      const it = WORD_LAMPIRAN_STATE.items[idx];
+      if (!it) return;
+      try {
+        const parsed = JSON.parse(val);
+        const baris = `${parsed.nama} (${parsed.tanggal}) — ${rp(parsed.total)}`;
+        it.rincianGabungan = it.rincianGabungan ? `${it.rincianGabungan}\n${baris}` : baris;
+        it.nominal = (Number(it.nominal) || 0) + (Number(parsed.total) || 0);
+        selectEl.value = '';
+        renderFotoLampiranWord();
+      } catch (_) {}
     }
 
     function hapusFotoLampiranWord(idx) {
@@ -7187,28 +7552,67 @@
 
     function renderFotoLampiranWord() {
       const wrap = document.getElementById('listFotoLampiranWord');
+      const infoEl = document.getElementById('infoFilterWordLampiran');
       if (!wrap) return;
+      const filtered = ambilFotoLampiranTerfilter();
+      if (infoEl) {
+        const jmlGab = filtered.filter(x => x.it.isGabungan).length;
+        infoEl.textContent = WORD_LAMPIRAN_STATE.items.length > 0
+          ? `Menampilkan ${filtered.length} dari ${WORD_LAMPIRAN_STATE.items.length} foto (${jmlGab} struk gabungan) — yang didownload ke Word mengikuti filter ini.`
+          : '';
+      }
       if (WORD_LAMPIRAN_STATE.items.length === 0) {
         wrap.innerHTML = `<div class="col-span-full py-6 text-center text-slate-400 border border-dashed border-slate-200 rounded-xl">
           Belum ada foto dipilih. Klik <b>📷 Pilih Foto Nota</b> di atas (bisa pilih banyak sekaligus).
         </div>`;
         return;
       }
-      wrap.innerHTML = WORD_LAMPIRAN_STATE.items.map((it, idx) => `
-        <div class="p-2 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1.5">
+      if (filtered.length === 0) {
+        wrap.innerHTML = `<div class="col-span-full py-6 text-center text-slate-400 border border-dashed border-slate-200 rounded-xl">
+          Tidak ada foto yang cocok dengan filter aktif. Klik <b>Semua</b> untuk menampilkan semua foto.
+        </div>`;
+        return;
+      }
+      const lpjItems = ambilSemuaItemBelanjaLPJ();
+      const lpjOptionsHtml = lpjItems.map(r => {
+        const payload = escapeAttr(JSON.stringify({ nama: r.namaProduk, tanggal: r.tanggal, total: Number(r.totalHpp) || 0 }));
+        return `<option value="${payload}">${r.tanggal} • ${r.namaProduk} (${rp(r.totalHpp)})</option>`;
+      }).join('');
+
+      wrap.innerHTML = filtered.map(({ it, idx }) => `
+        <div class="p-2 rounded-xl border ${it.isGabungan ? 'border-amber-400 bg-amber-50/50' : 'border-slate-200 bg-slate-50/70'} space-y-1.5">
           <div class="relative">
             <img src="${it.url}" alt="Nota ${idx + 1}" class="w-full h-36 object-contain bg-white rounded-lg border border-slate-200" />
+            ${it.isGabungan ? `<span class="absolute top-1 left-1 bg-amber-600 text-white rounded-md px-1.5 py-0.5 text-[10px] font-bold">🔀 Struk Gabungan</span>` : ''}
             <button type="button" onclick="hapusFotoLampiranWord(${idx})"
               class="absolute top-1 right-1 bg-rose-600 hover:bg-rose-700 text-white rounded-md px-1.5 py-0.5 text-[10px] font-bold">✕</button>
           </div>
           <input type="date" value="${it.tanggal}" onchange="updateFotoLampiranWord(${idx}, 'tanggal', this.value)"
             class="w-full border border-slate-300 rounded-lg px-2 py-1 bg-white text-[11px] font-semibold" />
           <input type="text" value="${escapeAttr(it.keterangan)}" oninput="updateFotoLampiranWord(${idx}, 'keterangan', this.value)"
-            placeholder="Keterangan nota..."
+            placeholder="Keterangan nota / Transfer Mandiri..."
             class="w-full border border-slate-300 rounded-lg px-2 py-1 bg-white text-[11px]" />
           <input type="number" min="0" step="500" value="${it.nominal || ''}" oninput="updateFotoLampiranWord(${idx}, 'nominal', this.value)"
             placeholder="Nominal (Rp) — opsional"
             class="w-full border border-slate-300 rounded-lg px-2 py-1 bg-white text-[11px] text-right font-bold" />
+          <label class="flex items-center gap-1.5 text-[11px] font-semibold text-amber-900 cursor-pointer pt-0.5">
+            <input type="checkbox" ${it.isGabungan ? 'checked' : ''} onchange="updateFotoLampiranWord(${idx}, 'isGabungan', this.checked)" class="rounded border-amber-400" />
+            Struk Gabungan (Mandiri / Beberapa Nota)
+          </label>
+          ${it.isGabungan ? `
+            <div class="space-y-1 pt-1 border-t border-amber-200">
+              <label class="block text-[10px] font-bold text-amber-900">Rincian pembayaran untuk item apa saja (1 item per baris):</label>
+              ${lpjItems.length > 0 ? `
+                <select onchange="tambahItemLPJKeStrukGabungan(${idx}, this)" class="w-full border border-amber-300 rounded-lg px-1.5 py-1 bg-white text-[10px] font-semibold text-slate-700">
+                  <option value="">+ Ambil cepat dari item belanja LPJ...</option>
+                  ${lpjOptionsHtml}
+                </select>
+              ` : ''}
+              <textarea rows="3" oninput="updateFotoLampiranWord(${idx}, 'rincianGabungan', this.value)"
+                placeholder="Contoh:&#10;Kopi Arabika 1kg — Rp 120.000&#10;Susu UHT 6 pcs — Rp 108.000"
+                class="w-full border border-amber-300 rounded-lg px-2 py-1 bg-white text-[11px] leading-snug">${it.rincianGabungan || ''}</textarea>
+            </div>
+          ` : ''}
         </div>
       `).join('');
     }
@@ -7223,8 +7627,9 @@
     }
 
     async function generateLampiranWord4PerHal() {
-      if (WORD_LAMPIRAN_STATE.items.length === 0) {
-        return toast('Pilih minimal 1 foto nota dulu ya!', true);
+      const targetList = ambilFotoLampiranTerfilter().map(x => x.it);
+      if (targetList.length === 0) {
+        return toast('Pilih minimal 1 foto nota (atau cek filter tanggal) dulu ya!', true);
       }
       if (!window.docx) {
         return toast('Library Word (.docx) sedang dimuat, coba klik lagi sebentar.', true);
@@ -7239,15 +7644,21 @@
         const sub = (document.getElementById('wordHeaderSub')?.value || 'Koperasi Mandiri Insan Gemilang').trim();
 
         // Urutkan otomatis sesuai tanggal
-        const sorted = [...WORD_LAMPIRAN_STATE.items].sort((a, b) => String(a.tanggal).localeCompare(String(b.tanggal)));
+        const sorted = [...targetList].sort((a, b) => String(a.tanggal).localeCompare(String(b.tanggal)));
         const prepared = [];
         for (const it of sorted) {
           const buf = await it.file.arrayBuffer();
           const dim = await bacaDimensiGambar(it.url);
-          const maxW = 310, maxH = 400; // px (fit 4 images per A4 page cleanly)
+          const barisRincian = it.isGabungan
+            ? String(it.rincianGabungan || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean)
+            : [];
+          // Jika struk gabungan ada daftar item, kurangi sedikit tinggi gambar agar 4 foto tetap muat rapi di 1 halaman A4
+          const maxW = 305;
+          const maxH = barisRincian.length > 0 ? Math.max(220, 340 - barisRincian.length * 16) : 395;
           const ratio = Math.min(maxW / dim.w, maxH / dim.h);
           prepared.push({
             ...it,
+            barisRincian,
             data: new Uint8Array(buf),
             width: Math.max(80, Math.round(dim.w * ratio)),
             height: Math.max(80, Math.round(dim.h * ratio))
@@ -7286,21 +7697,41 @@
               const item = chunk[r * 2 + c];
               if (item) {
                 const capText = `${item.tanggal} — ${item.keterangan || 'Nota'}${item.nominal > 0 ? ' (' + rp(item.nominal) + ')' : ''}`;
+                const cellChildren = [
+                  new Paragraph({
+                    alignment: AlignmentType.CENTER,
+                    spacing: { after: 60 },
+                    children: [new TextRun({ text: capText, bold: true, size: 16, color: '0F172A' })]
+                  }),
+                  new Paragraph({
+                    alignment: AlignmentType.CENTER,
+                    spacing: { after: item.barisRincian.length > 0 ? 60 : 0 },
+                    children: [new ImageRun({ data: item.data, transformation: { width: item.width, height: item.height } })]
+                  })
+                ];
+                if (item.isGabungan && item.barisRincian.length > 0) {
+                  cellChildren.push(
+                    new Paragraph({
+                      spacing: { before: 40, after: 30 },
+                      border: { top: { style: BorderStyle.SINGLE, size: 4, color: 'F59E0B' } },
+                      children: [new TextRun({ text: 'Keterangan Pembayaran Gabungan (untuk item):', bold: true, size: 14, color: '92400E' })]
+                    })
+                  );
+                  item.barisRincian.forEach((baris) => {
+                    cellChildren.push(
+                      new Paragraph({
+                        spacing: { after: 20 },
+                        indent: { left: 160 },
+                        children: [new TextRun({ text: `• ${baris}`, size: 14, color: '1E293B' })]
+                      })
+                    );
+                  });
+                }
                 cells.push(new TableCell({
                   width: { size: 50, type: WidthType.PERCENTAGE },
                   borders: cellBorder,
                   margins: { top: 80, bottom: 80, left: 100, right: 100 },
-                  children: [
-                    new Paragraph({
-                      alignment: AlignmentType.CENTER,
-                      spacing: { after: 60 },
-                      children: [new TextRun({ text: capText, bold: true, size: 16, color: '0F172A' })]
-                    }),
-                    new Paragraph({
-                      alignment: AlignmentType.CENTER,
-                      children: [new ImageRun({ data: item.data, transformation: { width: item.width, height: item.height } })]
-                    })
-                  ]
+                  children: cellChildren
                 }));
               } else {
                 cells.push(new TableCell({
