@@ -120,7 +120,7 @@ export default {
           KEUANGAN: new Set([
             'ambilDataAwal', 'lunasiPiutang', 'ambilKartuStokBulanan', 'tutupBukuBulanan',
             'ambilTransaksiPerTanggal', 'ambilDetailTransaksi',
-            'simpanUangMuka', 'hapusUangMuka', 'tambahBelanjaUM', 'hapusBelanjaUM',
+            'simpanUangMuka', 'hapusUangMuka', 'tambahBelanjaUM', 'editBelanjaUM', 'hapusBelanjaUM',
             'ambilDaftarUangMuka', 'ambilLaporanRekap', 'ambilRiwayatPelanggan',
             'heartbeatPresence', 'keluarPresence', 'ambilRiwayatAktivitas'
           ])
@@ -199,6 +199,9 @@ export default {
           case 'tambahBelanjaUM':
             data = await repo.tambahBelanjaUM(payload);
             break;
+          case 'editBelanjaUM':
+            data = await repo.editBelanjaUM(payload);
+            break;
           case 'hapusBelanjaUM':
             data = await repo.hapusBelanjaUM(payload.idLog);
             break;
@@ -269,6 +272,7 @@ export default {
           simpanUangMuka: () => `Simpan Uang Muka "${payload.judulUm || ''}" (${fmtRp(payload.nominalUm)})`,
           hapusUangMuka: () => `Hapus Uang Muka ${payload.idUm || ''}`,
           tambahBelanjaUM: () => `Tambah belanja UM "${payload.namaProduk || ''}" (${fmtRp(payload.totalHpp || (Number(payload.qty || 1) * Number(payload.hargaBeli || 0)))})`,
+          editBelanjaUM: () => `Edit belanja UM "${payload.namaProduk || ''}" (${fmtRp(Number(payload.qty || 1) * Number(payload.hargaBeli || 0))})`,
           hapusBelanjaUM: () => `Hapus belanja UM ${payload.idLog || ''}`,
           simpanPelanggan: () => `Simpan pelanggan "${String(payload.nama || '').toUpperCase()}" (${payload.tipe || 'Karyawan'})`,
           hapusPelanggan: () => `Hapus pelanggan "${String(payload.nama || '').toUpperCase()}"`

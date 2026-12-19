@@ -1367,78 +1367,50 @@
       </div>
     </section>
 
-    <!-- ==================== TAB 4: UANG MUKA (UM) MINGGUAN ==================== -->
+    <!-- ==================== TAB 4: UANG MUKA (UM) & LPJ ==================== -->
     <section id="tab-um" class="hidden space-y-6">
-      <details class="bg-white rounded-2xl border border-slate-200 shadow-sm">
-        <summary class="cursor-pointer select-none px-5 py-3.5 font-bold text-slate-800 text-sm flex items-center justify-between">
+      <details id="boxFormUM" class="bg-white rounded-2xl border border-slate-200 shadow-sm">
+        <summary id="judulFormUM" class="cursor-pointer select-none px-5 py-3.5 font-bold text-slate-800 text-sm flex items-center justify-between">
           <span>➕ Tambah Tahap Uang Muka (UM) Baru</span>
           <span class="text-xs font-normal text-slate-400">Klik untuk buka form</span>
         </summary>
-        <form onsubmit="simpanFormUM(event)" class="grid grid-cols-1 sm:grid-cols-5 gap-3 text-xs px-5 pb-5 pt-2 border-t border-slate-100">
-          <input id="umJudul" type="text" required placeholder="Contoh: UM Tahap 4 Des" class="border border-slate-300 rounded-xl px-3 py-2.5 font-medium" />
+        <form onsubmit="simpanFormUM(event)" class="grid grid-cols-1 sm:grid-cols-6 gap-3 text-xs px-5 pb-5 pt-3 border-t border-slate-100">
+          <input id="umEditId" type="hidden" value="" />
+          <input id="umJudul" type="text" required placeholder="Judul Tahap UM (contoh: Minggu 4 Des)" class="sm:col-span-2 border border-slate-300 rounded-xl px-3 py-2.5 font-medium" />
           <input id="umMulai" type="date" required class="border border-slate-300 rounded-xl px-3 py-2.5" title="Mulai tanggal" />
           <input id="umSelesai" type="date" required class="border border-slate-300 rounded-xl px-3 py-2.5" title="Sampai tanggal" />
           <input id="umNominal" type="number" min="1000" step="1000" required placeholder="Nominal UM (Rp)" class="border border-slate-300 rounded-xl px-3 py-2.5 font-bold" />
-          <button type="submit" class="bg-emerald-800 hover:bg-emerald-900 text-white font-bold rounded-xl px-4 py-2.5">Simpan UM</button>
+          <div class="flex gap-2">
+            <button id="btnSimpanUM" type="submit" class="flex-1 bg-emerald-800 hover:bg-emerald-900 text-white font-bold rounded-xl px-4 py-2.5">Simpan UM</button>
+            <button id="btnBatalEditUM" type="button" onclick="batalEditUM()" class="hidden px-3 py-2.5 rounded-xl border border-slate-300 text-slate-600 hover:bg-slate-50 font-semibold">Batal</button>
+          </div>
         </form>
       </details>
 
+      <!-- 1. DAFTAR TAHAP UANG MUKA -->
       <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <h3 class="font-bold text-sm text-slate-800">📋 Daftar Tahap Uang Muka & Rincian LPJ</h3>
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <h3 class="font-bold text-sm text-slate-800">📋 Daftar Uang Muka & LPJ</h3>
           <div class="flex flex-wrap items-center gap-2 text-xs">
-            <button type="button" onclick="setPresetFilterUM('minggu_kemarin')" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 font-semibold px-2.5 py-1.5 rounded-xl" title="Filter periode 14 – 18 Desember 2026">
-              📅 14–18 Des
-            </button>
-            <button type="button" onclick="setPresetFilterUM('bulan_ini')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-2.5 py-1.5 rounded-xl">
-              Bulan Ini
-            </button>
-            <button type="button" onclick="setPresetFilterUM('semua')" class="bg-white hover:bg-slate-50 text-slate-600 border border-slate-300 font-semibold px-2.5 py-1.5 rounded-xl">
-              Reset
-            </button>
-            <button onclick="exportLPJExcel()" class="bg-emerald-800 hover:bg-emerald-900 text-white font-semibold px-3.5 py-1.5 rounded-xl">
-              📥 Export LPJ (.xlsx)
-            </button>
-            <button onclick="exportLPJFormatBRI()" class="bg-blue-700 hover:bg-blue-800 text-white font-semibold px-3.5 py-1.5 rounded-xl" title="Download format resmi LPJ BRI Koperasi lengkap dengan rumus & tanda tangan (mengikuti filter aktif)">
-              📊 LPJ Format BRI (.xlsx)
+            <input id="filterUmMulai" type="date" onchange="renderTabelUM()" title="Dari tanggal" class="border border-slate-300 rounded-xl px-2.5 py-1.5 bg-white font-semibold" />
+            <span class="text-slate-400">s/d</span>
+            <input id="filterUmSelesai" type="date" onchange="renderTabelUM()" title="Sampai tanggal" class="border border-slate-300 rounded-xl px-2.5 py-1.5 bg-white font-semibold" />
+            <button onclick="exportLPJFormatBRI()" class="bg-blue-700 hover:bg-blue-800 text-white font-semibold px-3.5 py-1.5 rounded-xl">
+              📊 Export LPJ BRI (.xlsx)
             </button>
           </div>
         </div>
-        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs bg-slate-50 p-2.5 rounded-xl border border-slate-200">
-          <div>
-            <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Dari Tanggal</label>
-            <input id="filterUmMulai" type="date" onchange="renderTabelUM()" class="w-full border border-slate-300 rounded-lg px-2 py-1 bg-white font-semibold" />
-          </div>
-          <div>
-            <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Sampai Tanggal</label>
-            <input id="filterUmSelesai" type="date" onchange="renderTabelUM()" class="w-full border border-slate-300 rounded-lg px-2 py-1 bg-white font-semibold" />
-          </div>
-          <div>
-            <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Status LPJ</label>
-            <select id="filterStatusUM" onchange="renderTabelUM()" class="w-full border border-slate-300 rounded-lg px-2 py-1 bg-white font-semibold">
-              <option value="ALL">Semua Status LPJ</option>
-              <option value="PENGEMBALIAN_UM">Pengembalian Sisa UM</option>
-              <option value="KEKURANGAN_UM">Kekurangan UM (Reimburse)</option>
-            </select>
-          </div>
-          <div class="col-span-2">
-            <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Cari Judul UM / Item</label>
-            <input id="cariUM" type="text" oninput="renderTabelUM()" placeholder="🔍 Cari judul UM atau tanggal..."
-              class="w-full border border-slate-300 rounded-lg px-2.5 py-1 bg-white" />
-          </div>
-        </div>
-        <div id="infoFilterUM" class="text-[11px] text-slate-500 font-medium"></div>
         <div class="overflow-x-auto">
           <table class="w-full text-xs text-left border-collapse">
             <thead class="bg-slate-100 text-slate-700">
               <tr>
-                <th class="p-2.5">Judul Tahap UM</th>
-                <th class="p-2.5">Rentang Pemakaian</th>
-                <th class="p-2.5 text-right">Uang Muka Diterima</th>
-                <th class="p-2.5 text-right">Realisasi Belanja</th>
-                <th class="p-2.5 text-right">Selisih LPJ</th>
-                <th class="p-2.5 text-center">Status</th>
-                <th class="p-2.5 text-center">Rincian LPJ</th>
+                <th class="p-3">Judul Tahap UM</th>
+                <th class="p-3">Periode</th>
+                <th class="p-3 text-right">Uang Muka</th>
+                <th class="p-3 text-right">Terpakai (LPJ)</th>
+                <th class="p-3 text-right">Selisih</th>
+                <th class="p-3 text-center">Status</th>
+                <th class="p-3 text-center">Aksi</th>
               </tr>
             </thead>
             <tbody id="tbodyUM" class="divide-y divide-slate-100"></tbody>
@@ -1446,163 +1418,111 @@
         </div>
       </div>
 
-      <!-- PANEL RINCIAN LPJ UM TERPILIH -->
+      <!-- 2. PANEL ISI & RINCIAN LPJ UM TERPILIH -->
       <div id="panelRincianLPJ" class="hidden bg-white p-5 rounded-2xl border border-emerald-200 shadow-sm space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
           <div>
-            <h3 id="judulRincianLPJ" class="font-bold text-sm text-emerald-900">🧾 Rincian Belanja LPJ</h3>
-            <p id="subJudulRincianLPJ" class="text-xs text-slate-500"></p>
+            <h3 id="judulRincianLPJ" class="font-bold text-sm text-emerald-900">🧾 Isi & Rincian LPJ</h3>
+            <p id="subJudulRincianLPJ" class="text-xs text-slate-500 mt-0.5"></p>
           </div>
-          <div class="flex flex-wrap gap-2">
-            <button id="btnExportSatuLPJBRI" onclick="" class="bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold px-3 py-1.5 rounded-xl">
-              📊 LPJ BRI Ini (.xlsx)
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <input id="filterRincianMulai" type="date" onchange="renderTabelRincianLPJ()" title="Dari tanggal" class="border border-slate-300 rounded-xl px-2.5 py-1.5 bg-white font-semibold" />
+            <span class="text-slate-400">s/d</span>
+            <input id="filterRincianSelesai" type="date" onchange="renderTabelRincianLPJ()" title="Sampai tanggal" class="border border-slate-300 rounded-xl px-2.5 py-1.5 bg-white font-semibold" />
+            <button id="btnExportSatuLPJBRI" onclick="" class="bg-blue-700 hover:bg-blue-800 text-white font-semibold px-3 py-1.5 rounded-xl">
+              📊 LPJ BRI Ini
             </button>
-            <button id="btnExportSatuLPJ" onclick="" class="bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold px-3 py-1.5 rounded-xl">
-              📥 Download LPJ Ini (.xlsx)
-            </button>
-            <button onclick="document.getElementById('panelRincianLPJ').classList.add('hidden')" class="text-xs px-3 py-1.5 rounded-xl border border-slate-300 text-slate-600 hover:bg-slate-50">
+            <button onclick="document.getElementById('panelRincianLPJ').classList.add('hidden')" class="px-3 py-1.5 rounded-xl border border-slate-300 text-slate-600 hover:bg-slate-50">
               Tutup
             </button>
           </div>
         </div>
-        <!-- FILTER RINCIAN BELANJA LPJ -->
-        <div class="grid grid-cols-2 sm:grid-cols-6 gap-2 text-xs bg-slate-50 p-2.5 rounded-xl border border-slate-200">
-          <div>
-            <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Dari Tanggal</label>
-            <input id="filterRincianMulai" type="date" onchange="renderTabelRincianLPJ()" class="w-full border border-slate-300 rounded-lg px-2 py-1 bg-white font-semibold" />
-          </div>
-          <div>
-            <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Sampai Tanggal</label>
-            <input id="filterRincianSelesai" type="date" onchange="renderTabelRincianLPJ()" class="w-full border border-slate-300 rounded-lg px-2 py-1 bg-white font-semibold" />
-          </div>
-          <div>
-            <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Kategori</label>
-            <select id="filterRincianKategori" onchange="renderTabelRincianLPJ()" class="w-full border border-slate-300 rounded-lg px-2 py-1 bg-white font-semibold">
-              <option value="ALL">Semua Kategori</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Vendor / Toko</label>
-            <select id="filterRincianVendor" onchange="renderTabelRincianLPJ()" class="w-full border border-slate-300 rounded-lg px-2 py-1 bg-white font-semibold">
-              <option value="ALL">Semua Vendor</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Cari Item / Ket</label>
-            <input id="cariRincianLPJ" type="text" oninput="renderTabelRincianLPJ()" placeholder="🔍 Nama barang..." class="w-full border border-slate-300 rounded-lg px-2 py-1 bg-white" />
-          </div>
-          <div class="flex items-end gap-1">
-            <button type="button" onclick="setPresetFilterRincian('14_18_des')" class="flex-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 font-semibold px-2 py-1 rounded-lg" title="Filter 14 – 18 Des 2026">14–18 Des</button>
-            <button type="button" onclick="setPresetFilterRincian('reset')" class="bg-white hover:bg-slate-100 text-slate-600 border border-slate-300 font-semibold px-2 py-1 rounded-lg">Reset</button>
-          </div>
-        </div>
-        <div id="infoFilterRincianLPJ" class="text-[11px] text-emerald-800 font-semibold"></div>
-        <form onsubmit="simpanBelanjaUM(event)" class="grid grid-cols-2 sm:grid-cols-8 gap-2 text-xs bg-emerald-50/70 p-3 rounded-xl border border-emerald-200/70">
-          <input id="bljUmTanggal" type="date" required class="border border-slate-300 bg-white rounded-lg px-2.5 py-1.5" />
-          <input id="bljUmNama" type="text" required placeholder="Nama barang / keperluan..." class="sm:col-span-2 border border-slate-300 bg-white rounded-lg px-2.5 py-1.5 font-medium" />
-          <select id="bljUmKategori" class="border border-slate-300 bg-white rounded-lg px-2 py-1.5">
+
+        <!-- FORM ISI / EDIT ITEM BELANJA LPJ -->
+        <form onsubmit="simpanBelanjaUM(event)" class="grid grid-cols-2 sm:grid-cols-8 gap-2.5 text-xs bg-emerald-50/70 p-3.5 rounded-xl border border-emerald-200/70">
+          <input id="bljUmEditId" type="hidden" value="" />
+          <input id="bljUmTanggal" type="date" required class="border border-slate-300 bg-white rounded-lg px-2.5 py-2" />
+          <input id="bljUmNama" type="text" required placeholder="Uraian / Nama item LPJ..." class="sm:col-span-2 border border-slate-300 bg-white rounded-lg px-2.5 py-2 font-medium" />
+          <select id="bljUmKategori" class="border border-slate-300 bg-white rounded-lg px-2 py-2">
+            <option value="Meeting OWL">Meeting OWL</option>
+            <option value="Reguler">Reguler</option>
+            <option value="Persediaan">Persediaan</option>
+            <option value="Peralatan">Peralatan</option>
+            <option value="Meeting Training">Meeting Training</option>
+            <option value="Biaya Admin">Biaya Admin</option>
             <option value="Bahan Baku & Operasional">Bahan Baku & Operasional</option>
-            <option value="Persediaan - Jajanan">Persediaan - Jajanan</option>
-            <option value="Persediaan - Ice Cream">Persediaan - Ice Cream</option>
-            <option value="Reguler - Snack">Reguler - Snack</option>
-            <option value="Reguler - Lunch">Reguler - Lunch</option>
-            <option value="Konsinyasi">Konsinyasi</option>
           </select>
-          <input id="bljUmVendor" type="text" placeholder="Toko / Vendor" value="PASAR / TOKO" class="border border-slate-300 bg-white rounded-lg px-2.5 py-1.5" />
-          <input id="bljUmQty" type="number" min="1" value="1" required placeholder="Qty" class="border border-slate-300 bg-white rounded-lg px-2.5 py-1.5 text-center font-bold" />
-          <input id="bljUmHarga" type="number" min="100" step="100" required placeholder="Harga Satuan (Rp)" class="border border-slate-300 bg-white rounded-lg px-2.5 py-1.5 font-bold" />
-          <button type="submit" class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold rounded-lg px-3 py-1.5 transition">➕ Tambah</button>
+          <input id="bljUmVendor" type="text" placeholder="Toko / Vendor" value="" class="border border-slate-300 bg-white rounded-lg px-2.5 py-2" />
+          <input id="bljUmQty" type="number" min="1" value="1" required placeholder="Qty" class="border border-slate-300 bg-white rounded-lg px-2.5 py-2 text-center font-bold" />
+          <input id="bljUmHarga" type="number" min="100" step="100" required placeholder="Nominal (Rp)" class="border border-slate-300 bg-white rounded-lg px-2.5 py-2 font-bold" />
+          <div class="flex gap-1.5">
+            <button id="btnSimpanBelanjaUM" type="submit" class="flex-1 bg-emerald-700 hover:bg-emerald-800 text-white font-bold rounded-lg px-3 py-2 transition">➕ Tambah</button>
+            <button id="btnBatalEditBelanjaUM" type="button" onclick="batalEditBelanjaUM()" class="hidden bg-white border border-slate-300 text-slate-600 font-semibold rounded-lg px-2.5 py-2">✕</button>
+          </div>
         </form>
-        <div class="overflow-x-auto max-h-80">
+
+        <div class="overflow-x-auto max-h-96">
           <table class="w-full text-xs text-left border-collapse">
             <thead class="bg-slate-100 text-slate-700 sticky top-0">
               <tr>
-                <th class="p-2">Tanggal</th>
-                <th class="p-2">Nama Barang / Bahan</th>
-                <th class="p-2">Kategori</th>
-                <th class="p-2">Vendor</th>
-                <th class="p-2 text-right">Qty</th>
-                <th class="p-2 text-right">Harga Beli</th>
-                <th class="p-2 text-right">Total Belanja</th>
-                <th class="p-2">Keterangan</th>
-                <th class="p-2 text-center">Hapus</th>
+                <th class="p-2.5">Tanggal</th>
+                <th class="p-2.5">Uraian / Nama Item</th>
+                <th class="p-2.5">Kategori</th>
+                <th class="p-2.5">Vendor</th>
+                <th class="p-2.5 text-right">Qty</th>
+                <th class="p-2.5 text-right">Harga</th>
+                <th class="p-2.5 text-right">Total</th>
+                <th class="p-2.5 text-center">Aksi</th>
               </tr>
             </thead>
             <tbody id="tbodyRincianLPJ" class="divide-y divide-slate-100"></tbody>
           </table>
         </div>
       </div>
-      <!-- PANEL GENERATOR LAMPIRAN FOTO NOTA KE WORD (.docx) — 4 FOTO PER HALAMAN -->
+
+      <!-- 3. LAMPIRAN FOTO NOTA KE WORD (.docx) -->
       <div class="bg-white p-5 rounded-2xl border border-indigo-200 shadow-sm space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
           <h3 class="font-bold text-sm text-indigo-950">📄 Lampiran Foto Nota ke Word (.docx)</h3>
           <div class="flex flex-wrap items-center gap-2 text-xs">
             <button type="button" id="btnMuatArsipStruk" onclick="muatArsipStrukTersimpan('2026-12-w3')"
-              class="bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold px-3 py-1.5 rounded-xl transition"
-              title="Muat 15 foto struk Minggu 3 (14–18 Des 2026) yang sudah dikategorikan di sistem">
-              📂 Muat Arsip Minggu 3 (14–18 Des)
+              class="bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold px-3 py-1.5 rounded-xl transition">
+              📂 Muat Arsip Minggu 3
             </button>
             <label class="cursor-pointer bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 font-bold px-3 py-1.5 rounded-xl transition">
               📷 Pilih Foto Nota
               <input id="inputFotoLampiranWord" type="file" accept="image/*" multiple onchange="tambahFotoLampiranWord(this.files)" class="hidden" />
             </label>
-            <button type="button" onclick="hapusSemuaFotoLampiranWord()" class="px-2.5 py-1.5 rounded-xl border border-slate-200 hover:bg-rose-50 text-slate-600 hover:text-rose-700 font-semibold">
-              Bersihkan
-            </button>
             <button type="button" id="btnDownloadWordLampiran" onclick="generateLampiranWord4PerHal()"
               class="bg-indigo-700 hover:bg-indigo-800 text-white font-bold px-3.5 py-1.5 rounded-xl shadow-sm transition">
               📥 Download Word (.docx)
             </button>
           </div>
         </div>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs">
           <div>
-            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Judul Header Dokumen</label>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Judul Dokumen</label>
             <input id="wordHeaderJudul" type="text" value="LAMPIRAN BUKTI NOTA & TRANSFER — LPJ UM CAFE"
-              class="w-full border border-slate-300 rounded-xl px-3 py-1.5 font-semibold" />
+              class="w-full border border-slate-300 rounded-xl px-3 py-2 font-semibold" />
           </div>
           <div>
-            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Periode (muncul di Header)</label>
-            <input id="wordHeaderPeriode" type="text" value="14 – 18 DESEMBER 2026" placeholder="Contoh: 14 – 18 DESEMBER 2026"
-              class="w-full border border-slate-300 rounded-xl px-3 py-1.5 font-semibold" />
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Periode Header</label>
+            <input id="wordHeaderPeriode" type="text" value="14 – 18 DESEMBER 2026"
+              class="w-full border border-slate-300 rounded-xl px-3 py-2 font-semibold" />
           </div>
           <div>
-            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Sub-Header / Ringkasan</label>
-            <input id="wordHeaderSub" type="text" value="Koperasi Mandiri Insan Gemilang"
-              class="w-full border border-slate-300 rounded-xl px-3 py-1.5" />
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Dari Tanggal</label>
+            <input id="wordFilterMulai" type="date" onchange="renderFotoLampiranWord()" class="w-full border border-slate-300 rounded-xl px-3 py-2 font-semibold" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Sampai Tanggal</label>
+            <input id="wordFilterSelesai" type="date" onchange="renderFotoLampiranWord()" class="w-full border border-slate-300 rounded-xl px-3 py-2 font-semibold" />
           </div>
         </div>
-        <!-- FILTER FOTO LAMPIRAN WORD -->
-        <div class="grid grid-cols-2 sm:grid-cols-6 gap-2 text-xs bg-indigo-50/60 p-2.5 rounded-xl border border-indigo-100">
-          <div>
-            <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Filter Dari Tgl</label>
-            <input id="wordFilterMulai" type="date" onchange="renderFotoLampiranWord()" class="w-full border border-slate-300 rounded-lg px-2 py-1 bg-white font-semibold" />
-          </div>
-          <div>
-            <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Filter Sampai Tgl</label>
-            <input id="wordFilterSelesai" type="date" onchange="renderFotoLampiranWord()" class="w-full border border-slate-300 rounded-lg px-2 py-1 bg-white font-semibold" />
-          </div>
-          <div>
-            <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Jenis Struk</label>
-            <select id="wordFilterJenis" onchange="renderFotoLampiranWord()" class="w-full border border-slate-300 rounded-lg px-2 py-1 bg-white font-semibold">
-              <option value="ALL">Semua Foto</option>
-              <option value="GABUNGAN">Struk Gabungan (Mandiri/TF)</option>
-              <option value="BIASA">Nota Biasa</option>
-            </select>
-          </div>
-          <div class="col-span-2">
-            <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Cari Keterangan / Item</label>
-            <input id="wordFilterCari" type="text" oninput="renderFotoLampiranWord()" placeholder="🔍 Cari keterangan atau item gabungan..." class="w-full border border-slate-300 rounded-lg px-2.5 py-1 bg-white" />
-          </div>
-          <div class="flex items-end gap-1">
-            <button type="button" onclick="setPresetFilterWord('14_18_des')" class="flex-1 bg-indigo-700 hover:bg-indigo-800 text-white font-semibold px-2 py-1 rounded-lg">14–18 Des</button>
-            <button type="button" onclick="setPresetFilterWord('reset')" class="bg-white hover:bg-slate-100 text-slate-600 border border-slate-300 font-semibold px-2 py-1 rounded-lg">Semua</button>
-          </div>
-        </div>
-        <div id="infoFilterWordLampiran" class="text-[11px] text-indigo-800 font-medium"></div>
-        <div id="listFotoLampiranWord" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
+        <input id="wordHeaderSub" type="hidden" value="Koperasi Mandiri Insan Gemilang" />
+        <div id="listFotoLampiranWord" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
           <div class="col-span-full py-6 text-center text-slate-400 border border-dashed border-slate-200 rounded-xl">
-            Belum ada foto dipilih. Klik <b>📷 Pilih Foto Nota</b> di atas (bisa pilih banyak sekaligus).
+            Klik <b>📂 Muat Arsip Minggu 3</b> atau <b>📷 Pilih Foto Nota</b>.
           </div>
         </div>
       </div>
@@ -4920,7 +4840,11 @@
             <td class="p-2.5 text-center whitespace-nowrap space-x-1">
               <button type="button" onclick="lihatRincianLPJ('${u.idUm}')"
                 class="bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-semibold px-2.5 py-1 rounded-lg">
-                🧾 Rincian (${jmlItem})
+                🧾 Isi / Lihat LPJ (${jmlItem})
+              </button>
+              <button type="button" onclick="editUM('${u.idUm}')"
+                class="bg-amber-50 hover:bg-amber-100 text-amber-800 font-semibold px-2 py-1 rounded-lg" title="Edit Uang Muka">
+                ✏️
               </button>
               <button type="button" onclick="hapusUM('${u.idUm}', '${u.judulUm.replace(/'/g, '')}')"
                 class="bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold px-2 py-1 rounded-lg" title="Hapus Uang Muka">
@@ -4990,28 +4914,29 @@
       }
       const tbody = document.getElementById('tbodyRincianLPJ');
       if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="9" class="text-center py-6 text-slate-400">Tidak ada item belanja yang cocok dengan filter ini.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="8" class="text-center py-6 text-slate-400">Belum ada item belanja pada rentang tanggal ini.</td></tr>`;
       } else {
         tbody.innerHTML = filtered.map(r => `
           <tr class="hover:bg-slate-50">
-            <td class="p-2 whitespace-nowrap">${r.tanggal}</td>
-            <td class="p-2 font-bold text-slate-800">${r.namaProduk}</td>
-            <td class="p-2 text-slate-600">${r.kategori}</td>
-            <td class="p-2 text-slate-600">${r.vendor}</td>
-            <td class="p-2 text-right font-semibold">${r.qty}</td>
-            <td class="p-2 text-right text-slate-600">${rp(r.hargaBeli)}</td>
-            <td class="p-2 text-right font-bold text-emerald-800">${rp(r.totalHpp)}</td>
-            <td class="p-2 text-slate-500">${r.keterangan || '-'}</td>
-            <td class="p-2 text-center">
+            <td class="p-2.5 whitespace-nowrap">${r.tanggal}</td>
+            <td class="p-2.5 font-bold text-slate-800">${r.namaProduk}</td>
+            <td class="p-2.5 text-slate-600">${r.kategori}</td>
+            <td class="p-2.5 text-slate-600">${r.vendor}</td>
+            <td class="p-2.5 text-right font-semibold">${r.qty}</td>
+            <td class="p-2.5 text-right text-slate-600">${rp(r.hargaBeli)}</td>
+            <td class="p-2.5 text-right font-bold text-emerald-800">${rp(r.totalHpp)}</td>
+            <td class="p-2.5 text-center whitespace-nowrap space-x-1">
+              <button type="button" onclick="editItemBelanjaUM('${r.idLog}')"
+                class="bg-amber-50 hover:bg-amber-100 text-amber-800 font-semibold px-2 py-0.5 rounded-lg" title="Edit item">✏️</button>
               <button type="button" onclick="hapusItemBelanjaUM('${r.idLog}', '${String(r.namaProduk || '').replace(/'/g, '')}')"
-                class="bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold px-2 py-0.5 rounded-lg" title="Hapus item pembelian">🗑️</button>
+                class="bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold px-2 py-0.5 rounded-lg" title="Hapus item">🗑️</button>
             </td>
           </tr>
         `).join('') + `
           <tr class="bg-emerald-50 font-bold text-emerald-950">
-            <td colspan="6" class="p-2 text-right">TOTAL REALISASI BELANJA LPJ (${filtered.length} Item)</td>
-            <td class="p-2 text-right">${rp(totalFiltered)}</td>
-            <td colspan="2" class="p-2"></td>
+            <td colspan="6" class="p-2.5 text-right">TOTAL REALISASI BELANJA LPJ (${filtered.length} Item)</td>
+            <td class="p-2.5 text-right">${rp(totalFiltered)}</td>
+            <td class="p-2.5"></td>
           </tr>`;
       }
     }
@@ -5064,22 +4989,56 @@
       if (scroll) panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
 
+    function editItemBelanjaUM(idLog) {
+      const u = (STATE.uangMukaList || []).find(x => x.idUm === STATE.umAktifLPJ);
+      const r = (u?.rincianBelanja || []).find(x => x.idLog === idLog);
+      if (!r) return;
+      document.getElementById('bljUmEditId').value = r.idLog;
+      document.getElementById('bljUmTanggal').value = r.tanggal || '';
+      document.getElementById('bljUmNama').value = r.namaProduk || '';
+      const selKat = document.getElementById('bljUmKategori');
+      if (selKat) {
+        if (![...selKat.options].some(o => o.value === r.kategori)) {
+          selKat.add(new Option(r.kategori, r.kategori));
+        }
+        selKat.value = r.kategori;
+      }
+      document.getElementById('bljUmVendor').value = r.vendor || '';
+      document.getElementById('bljUmQty').value = r.qty || 1;
+      document.getElementById('bljUmHarga').value = r.hargaBeli || r.totalHpp || 0;
+      document.getElementById('btnSimpanBelanjaUM').textContent = '💾 Simpan';
+      document.getElementById('btnBatalEditBelanjaUM')?.classList.remove('hidden');
+      document.getElementById('bljUmNama').focus();
+    }
+
+    function batalEditBelanjaUM() {
+      document.getElementById('bljUmEditId').value = '';
+      document.getElementById('bljUmNama').value = '';
+      document.getElementById('bljUmVendor').value = '';
+      document.getElementById('bljUmQty').value = '1';
+      document.getElementById('bljUmHarga').value = '';
+      document.getElementById('btnSimpanBelanjaUM').textContent = '➕ Tambah';
+      document.getElementById('btnBatalEditBelanjaUM')?.classList.add('hidden');
+    }
+
     async function simpanBelanjaUM(e) {
       e.preventDefault();
+      const editId = (document.getElementById('bljUmEditId')?.value || '').trim();
       try {
-        const res = await apiCall('tambahBelanjaUM', {
+        const payload = {
           tanggal: document.getElementById('bljUmTanggal').value,
           namaProduk: document.getElementById('bljUmNama').value,
           vendor: document.getElementById('bljUmVendor').value,
           qty: document.getElementById('bljUmQty').value,
           hargaBeli: document.getElementById('bljUmHarga').value,
-          kategori: document.getElementById('bljUmKategori')?.value || 'Bahan Baku & Operasional',
+          kategori: document.getElementById('bljUmKategori')?.value || 'Meeting OWL',
           keterangan: 'Belanja Uang Muka (LPJ)'
-        });
+        };
+        const res = editId
+          ? await apiCall('editBelanjaUM', { idLog: editId, ...payload })
+          : await apiCall('tambahBelanjaUM', payload);
         toast(res.pesan);
-        document.getElementById('bljUmNama').value = '';
-        document.getElementById('bljUmQty').value = '1';
-        document.getElementById('bljUmHarga').value = '';
+        batalEditBelanjaUM();
         STATE.dataRekapTerakhir = null;
         await muatUlangData();
       } catch (err) {
@@ -5185,6 +5144,28 @@
       toast('File Excel LPJ rapi (.xlsx) berhasil didownload!');
     }
 
+    function editUM(idUm) {
+      const u = (STATE.uangMukaList || []).find(x => x.idUm === idUm);
+      if (!u) return;
+      document.getElementById('umEditId').value = u.idUm;
+      document.getElementById('umJudul').value = u.judulUm || '';
+      document.getElementById('umMulai').value = u.tglMulai || '';
+      document.getElementById('umSelesai').value = u.tglSelesai || '';
+      document.getElementById('umNominal').value = u.nominalUm || 0;
+      document.getElementById('btnSimpanUM').textContent = '💾 Update UM';
+      document.getElementById('btnBatalEditUM')?.classList.remove('hidden');
+      const box = document.getElementById('boxFormUM');
+      if (box) { box.open = true; box.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
+    }
+
+    function batalEditUM() {
+      document.getElementById('umEditId').value = '';
+      document.getElementById('umJudul').value = '';
+      document.getElementById('umNominal').value = '';
+      document.getElementById('btnSimpanUM').textContent = 'Simpan UM';
+      document.getElementById('btnBatalEditUM')?.classList.add('hidden');
+    }
+
     async function simpanFormUM(e) {
       e.preventDefault();
       const mulai = document.getElementById('umMulai').value;
@@ -5193,16 +5174,17 @@
         toast('Tanggal selesai UM tidak boleh lebih awal dari tanggal mulai!', true);
         return;
       }
+      const editId = (document.getElementById('umEditId')?.value || '').trim();
       try {
         const res = await apiCall('simpanUangMuka', {
+          ...(editId ? { idUm: editId } : {}),
           judulUm: document.getElementById('umJudul').value,
           tglMulai: mulai,
           tglSelesai: selesai,
           nominalUm: document.getElementById('umNominal').value
         });
         toast(res.pesan);
-        document.getElementById('umJudul').value = '';
-        document.getElementById('umNominal').value = '';
+        batalEditUM();
         STATE.umAktifLPJ = res.idUm;
         STATE.dataRekapTerakhir = null;
         await muatUlangData();

@@ -1675,6 +1675,31 @@ function createRepository(db) {
     },
 
     /**
+     * Mengedit satu catatan pembelian pada rincian LPJ UM.
+     */
+    async editBelanjaUM(data) {
+      const idLog = String(data.idLog || '').trim();
+      if (!idLog) throw new Error('ID catatan belanja tidak valid.');
+      const tgl = String(data.tanggal || '').slice(0, 10);
+      const nama = String(data.namaProduk || '').trim();
+      if (!tgl || !nama) throw new Error('Tanggal dan nama barang wajib diisi.');
+      const qty = Math.max(1, Math.round(Number(data.qty) || 1));
+      const hargaBeli = Math.max(0, Math.round(Number(data.hargaBeli) || 0));
+      if (hargaBeli <= 0) throw new Error('Harga satuan wajib lebih dari Rp 0.');
+      const kategori = String(data.kategori || 'Bahan Baku & Operasional').trim();
+      const vendor = String(data.vendor || '-').trim() || '-';
+      const keterangan = String(data.keterangan || '').trim();
+
+      await db.run(
+        `UPDATE mutasi_stok
+         SET tanggal = ?, nama_produk = ?, kategori = ?, vendor = ?, qty = ?, harga_beli_satuan = ?, total_hpp = ?, keterangan = ?
+         WHERE id_log = ?`,
+        [tgl, nama, kategori, vendor, qty, hargaBeli, qty * hargaBeli, keterangan, idLog]
+      );
+      return { ok: true, idLog, pesan: `Catatan belanja "${nama}" berhasil diperbarui!` };
+    },
+
+    /**
      * Menghapus satu catatan pembelian dari rincian LPJ UM.
      */
     async hapusBelanjaUM(idLog) {
