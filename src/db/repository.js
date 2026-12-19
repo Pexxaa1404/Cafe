@@ -1668,7 +1668,7 @@ function createRepository(db) {
 
       await db.run(
         `INSERT INTO mutasi_stok (id_log, tanggal, waktu, jenis_mutasi, kode_produk, nama_produk, kategori, vendor, qty, harga_beli_satuan, total_hpp, keterangan)
-         VALUES (?, ?, ?, 'STOK_MASUK', 'UM-BELANJA', ?, ?, ?, ?, ?, ?, ?)`,
+         VALUES (?, ?, ?, 'BELANJA_LPJ', 'UM-BELANJA', ?, ?, ?, ?, ?, ?, ?)`,
         [idLog, tgl, waktu, nama, kategori, vendor, qty, hargaBeli, qty * hargaBeli, keterangan]
       );
       return { ok: true, idLog, pesan: `Pembelian "${nama}" (${qty} × Rp${hargaBeli.toLocaleString('id-ID')}) berhasil ditambahkan ke LPJ UM!` };
@@ -1799,14 +1799,24 @@ function createRepository(db) {
       const hasil = [];
 
       for (const u of umRows) {
-        // Realisasi belanja = seluruh stok masuk/restock barang dagangan & bahan operasional pada periode UM tersebut
-        const rincianRows = await db.all(
+        // Prioritaskan catatan belanja LPJ resmi (BELANJA_LPJ / LPJ-UM) agar tidak tercampur stok masuk menu harian kasir.
+        let rincianRows = await db.all(
           `SELECT id_log, tanggal, waktu, jenis_mutasi, kode_produk, nama_produk, kategori, vendor, qty, harga_beli_satuan, total_hpp, keterangan
            FROM mutasi_stok
-           WHERE tanggal >= ? AND tanggal <= ? AND jenis_mutasi IN ('STOK_MASUK', 'RESTOCK')
-           ORDER BY tanggal ASC, waktu ASC`,
+           WHERE tanggal >= ? AND tanggal <= ? AND (jenis_mutasi = 'BELANJA_LPJ' OR kode_produk = 'LPJ-UM' OR id_log LIKE 'LPJ-%')
+           ORDER BY tanggal ASC, id_log ASC`,
           [u.tgl_mulai_pakai, u.tgl_selesai_pakai]
         );
+        // Fallback ke STOK_MASUK/RESTOCK hanya jika belum ada catatan BELANJA_LPJ pada periode UM ini
+        if (rincianRows.length === 0) {
+          rincianRows = await db.all(
+            `SELECT id_log, tanggal, waktu, jenis_mutasi, kode_produk, nama_produk, kategori, vendor, qty, harga_beli_satuan, total_hpp, keterangan
+             FROM mutasi_stok
+             WHERE tanggal >= ? AND tanggal <= ? AND jenis_mutasi IN ('STOK_MASUK', 'RESTOCK')
+             ORDER BY tanggal ASC, waktu ASC`,
+            [u.tgl_mulai_pakai, u.tgl_selesai_pakai]
+          );
+        }
         const rincianBelanja = rincianRows.map(r => ({
           idLog: r.id_log,
           tanggal: r.tanggal,

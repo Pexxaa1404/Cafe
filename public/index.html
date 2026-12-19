@@ -1368,21 +1368,22 @@
     </section>
 
     <!-- ==================== TAB 4: UANG MUKA (UM) MINGGUAN ==================== -->
-    <section id="tab-um" class="hidden space-y-4">
-      <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
-        <h2 class="font-bold text-slate-800 text-base">💼 Pencatatan & Pertanggungjawaban Uang Muka (UM) Mingguan</h2>
-        <p class="text-xs text-slate-500">Sistem otomatis menjumlahkan seluruh belanja stok masuk & bahan baku operasional pada rentang tanggal UM untuk menghitung <b>Pengembalian Sisa UM</b> atau <b>Kekurangan UM (Reimburse)</b>.</p>
-
-        <form onsubmit="simpanFormUM(event)" class="grid grid-cols-1 sm:grid-cols-5 gap-2.5 text-xs pt-1">
-          <input id="umJudul" type="text" required placeholder="Contoh: UM Tahap 1 Des" class="border border-slate-300 rounded-xl px-3 py-2 font-medium" />
-          <input id="umMulai" type="date" required class="border border-slate-300 rounded-xl px-3 py-2" title="Mulai tanggal belanja" />
-          <input id="umSelesai" type="date" required class="border border-slate-300 rounded-xl px-3 py-2" title="Sampai tanggal belanja" />
-          <input id="umNominal" type="number" min="1000" step="1000" required placeholder="Nominal UM (Rp)" class="border border-slate-300 rounded-xl px-3 py-2 font-bold" />
-          <button type="submit" class="bg-emerald-800 hover:bg-emerald-900 text-white font-bold rounded-xl px-4 py-2">➕ Simpan UM</button>
+    <section id="tab-um" class="hidden space-y-6">
+      <details class="bg-white rounded-2xl border border-slate-200 shadow-sm">
+        <summary class="cursor-pointer select-none px-5 py-3.5 font-bold text-slate-800 text-sm flex items-center justify-between">
+          <span>➕ Tambah Tahap Uang Muka (UM) Baru</span>
+          <span class="text-xs font-normal text-slate-400">Klik untuk buka form</span>
+        </summary>
+        <form onsubmit="simpanFormUM(event)" class="grid grid-cols-1 sm:grid-cols-5 gap-3 text-xs px-5 pb-5 pt-2 border-t border-slate-100">
+          <input id="umJudul" type="text" required placeholder="Contoh: UM Tahap 4 Des" class="border border-slate-300 rounded-xl px-3 py-2.5 font-medium" />
+          <input id="umMulai" type="date" required class="border border-slate-300 rounded-xl px-3 py-2.5" title="Mulai tanggal" />
+          <input id="umSelesai" type="date" required class="border border-slate-300 rounded-xl px-3 py-2.5" title="Sampai tanggal" />
+          <input id="umNominal" type="number" min="1000" step="1000" required placeholder="Nominal UM (Rp)" class="border border-slate-300 rounded-xl px-3 py-2.5 font-bold" />
+          <button type="submit" class="bg-emerald-800 hover:bg-emerald-900 text-white font-bold rounded-xl px-4 py-2.5">Simpan UM</button>
         </form>
-      </div>
+      </details>
 
-      <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+      <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <h3 class="font-bold text-sm text-slate-800">📋 Daftar Tahap Uang Muka & Rincian LPJ</h3>
           <div class="flex flex-wrap items-center gap-2 text-xs">
@@ -1446,7 +1447,7 @@
       </div>
 
       <!-- PANEL RINCIAN LPJ UM TERPILIH -->
-      <div id="panelRincianLPJ" class="hidden bg-white p-4 rounded-2xl border border-emerald-200 shadow-sm space-y-3">
+      <div id="panelRincianLPJ" class="hidden bg-white p-5 rounded-2xl border border-emerald-200 shadow-sm space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
           <div>
             <h3 id="judulRincianLPJ" class="font-bold text-sm text-emerald-900">🧾 Rincian Belanja LPJ</h3>
@@ -1532,12 +1533,9 @@
         </div>
       </div>
       <!-- PANEL GENERATOR LAMPIRAN FOTO NOTA KE WORD (.docx) — 4 FOTO PER HALAMAN -->
-      <div class="bg-white p-4 rounded-2xl border border-indigo-200 shadow-sm space-y-3">
-        <div class="flex flex-wrap items-start justify-between gap-2 border-b border-slate-100 pb-2.5">
-          <div>
-            <h3 class="font-bold text-sm text-indigo-950">📄 Buat Lampiran Foto Nota ke Word (.docx) — 4 Foto/Halaman</h3>
-            <p class="text-xs text-slate-500 mt-0.5">Upload semua foto nota &amp; bukti transfer, otomatis diurutkan sesuai tanggal dalam grid 2×2 (hemat kertas) lengkap dengan header penjelasan.</p>
-          </div>
+      <div class="bg-white p-5 rounded-2xl border border-indigo-200 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+          <h3 class="font-bold text-sm text-indigo-950">📄 Lampiran Foto Nota ke Word (.docx)</h3>
           <div class="flex flex-wrap items-center gap-2 text-xs">
             <button type="button" id="btnMuatArsipStruk" onclick="muatArsipStrukTersimpan('2026-12-w3')"
               class="bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold px-3 py-1.5 rounded-xl transition"
