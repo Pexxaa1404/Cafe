@@ -730,3 +730,23 @@ test('SQL D1 Repository: Order Meeting Besar mendukung Mode Paket/Pax dan Mode C
   assert.equal(listMtg.ringkasan.totalTagihan, 2750000);
   assert.equal(listMtg.ringkasan.belumLunas, 2750000);
 });
+
+test('SQL D1 Repository: Edit belanja LPJ mengubah total UM & stok masuk kasir tidak ikut terhitung', async () => {
+  const repo = initDatabase(':memory:');
+  await repo.simpanUangMuka({ judulUm: 'UM Test', tglMulai: '2026-12-14', tglSelesai: '2026-12-18', nominalUm: 1000000 });
+  // Stok masuk kasir harian (bukan belanja LPJ) tidak boleh masuk realisasi
+  await repo.simpanMutasiStok({ tanggal: '2026-12-15', jenisMutasi: 'STOK_MASUK', items: [{ kode: 'SNK-001', qty: 10 }] });
+  const { idLog } = await repo.tambahBelanjaUM({ tanggal: '2026-12-15', namaProduk: 'Tuku', qty: 12, hargaBeli: 26750 });
+
+  let um = (await repo.ambilDaftarUangMuka())[0];
+  assert.equal(um.realisasiBelanja, 321000);
+  assert.equal(um.jumlahItemBelanja, 1);
+
+  await repo.editBelanjaUM({ idLog, tanggal: '2026-12-16', namaProduk: 'Tuku', qty: 10, hargaBeli: 30000 });
+  um = (await repo.ambilDaftarUangMuka())[0];
+  assert.equal(um.realisasiBelanja, 300000);
+  assert.equal(um.rincianBelanja[0].tanggal, '2026-12-16');
+  assert.equal(um.selisihUm, 700000);
+
+  await assert.rejects(() => repo.editBelanjaUM({ idLog, tanggal: '2026-12-16', namaProduk: 'Tuku', qty: 1, hargaBeli: 0 }), /Harga satuan/);
+});
