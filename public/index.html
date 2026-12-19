@@ -1485,9 +1485,9 @@
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
           <h3 class="font-bold text-sm text-indigo-950">📄 Lampiran Foto Nota ke Word (.docx)</h3>
           <div class="flex flex-wrap items-center gap-2 text-xs">
-            <button type="button" id="btnMuatArsipStruk" onclick="muatArsipStrukTersimpan('2026-12-w3')"
+            <button type="button" id="btnMuatArsipStruk" onclick="muatArsipStrukTersimpan()"
               class="bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold px-3 py-1.5 rounded-xl transition">
-              📂 Muat Arsip Minggu 3
+              📂 Muat Arsip Tersimpan
             </button>
             <label class="cursor-pointer bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 font-bold px-3 py-1.5 rounded-xl transition">
               📷 Pilih Foto Nota
@@ -1522,7 +1522,7 @@
         <input id="wordHeaderSub" type="hidden" value="Koperasi Mandiri Insan Gemilang" />
         <div id="listFotoLampiranWord" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
           <div class="col-span-full py-6 text-center text-slate-400 border border-dashed border-slate-200 rounded-xl">
-            Klik <b>📂 Muat Arsip Minggu 3</b> atau <b>📷 Pilih Foto Nota</b>.
+            Klik <b>📂 Muat Arsip Tersimpan</b> atau <b>📷 Pilih Foto Nota</b>.
           </div>
         </div>
       </div>
@@ -7361,28 +7361,20 @@
     // =========================================================================
     const WORD_LAMPIRAN_STATE = { items: [] };
 
-    async function muatArsipStrukTersimpan(periodeId = '2026-12-w3') {
+    async function muatArsipStrukTersimpan() {
       const btn = document.getElementById('btnMuatArsipStruk');
       if (btn) { btn.disabled = true; btn.textContent = 'Memuat arsip...'; }
       try {
         const res = await fetch('/lampiran/katalog.json?v=' + Date.now());
         if (!res.ok) throw new Error('Katalog arsip struk belum tersedia.');
         const data = await res.json();
-        const grup = (data.periode || []).find(p => p.id === periodeId) || (data.periode || [])[0];
-        if (!grup || !Array.isArray(grup.items) || grup.items.length === 0) {
-          throw new Error('Belum ada foto struk pada arsip periode ini.');
+        const semuaItems = (data.periode || []).flatMap(p => p.items || []);
+        if (semuaItems.length === 0) {
+          throw new Error('Belum ada foto struk tersimpan di arsip.');
         }
-        // Set filter & header periode otomatis
-        const elM = document.getElementById('wordFilterMulai');
-        const elS = document.getElementById('wordFilterSelesai');
-        const elP = document.getElementById('wordHeaderPeriode');
-        if (elM) elM.value = grup.tglMulai || '';
-        if (elS) elS.value = grup.tglSelesai || '';
-        if (elP) elP.value = grup.headerPeriode || '';
 
         let dimuat = 0;
-        for (const meta of grup.items) {
-          // Hindari duplikasi kalau arsip sudah pernah dimuat
+        for (const meta of semuaItems) {
           if (WORD_LAMPIRAN_STATE.items.some(x => x.arsipPath === meta.file)) continue;
           const imgRes = await fetch(meta.file);
           if (!imgRes.ok) continue;
@@ -7403,12 +7395,12 @@
         }
         renderFotoLampiranWord();
         toast(dimuat > 0
-          ? `${dimuat} foto struk (${grup.label}) berhasil dimuat!`
-          : `Semua foto arsip (${grup.label}) sudah ada di daftar.`);
+          ? `${dimuat} foto struk arsip berhasil dimuat! Atur range tanggal untuk memfilter.`
+          : 'Semua foto arsip sudah ada di daftar.');
       } catch (err) {
         toast('Gagal memuat arsip struk: ' + err.message, true);
       } finally {
-        if (btn) { btn.disabled = false; btn.textContent = '📂 Muat Arsip Minggu 3 (14–18 Des)'; }
+        if (btn) { btn.disabled = false; btn.textContent = '📂 Muat Arsip Tersimpan'; }
       }
     }
 
