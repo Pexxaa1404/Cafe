@@ -8,9 +8,57 @@
       "headerPeriode": "14 – 18 DESEMBER 2026",
       "items": [
         {
+          "file": "/lampiran/2026-12-minggu-3/2026-12-14_01_nota-mangga-4-3kg.jpeg",
+          "tanggal": "2026-12-14",
+          "keterangan": "Nota Toko Buah — Mangga Harum Manis 4,3 kg",
+          "nominal": 100000,
+          "isGabungan": false,
+          "rincianGabungan": ""
+        },
+        {
+          "file": "/lampiran/2026-12-minggu-3/2026-12-15_02_mandiri-qr-bebek-h-slamet-11box.jpg",
+          "tanggal": "2026-12-15",
+          "keterangan": "Livin Mandiri QR — Bebek Goreng H. Slamet 11 box (tgl 15)",
+          "nominal": 462000,
+          "isGabungan": false,
+          "rincianGabungan": ""
+        },
+        {
+          "file": "/lampiran/2026-12-minggu-3/2026-12-15_03_mandiri-tf-gabungan-syifa-1442500.jpg",
+          "tanggal": "2026-12-15",
+          "keterangan": "Livin Mandiri — Transfer Gabungan ke Syifa (Tgl 14–15 Des)",
+          "nominal": 1442500,
+          "isGabungan": true,
+          "rincianGabungan": "Sedayu, lunch 15 box (tgl 14) — Rp 462.000\nKopi Tuku, 15 gelas (tgl 14) — Rp 409.500\nSnack, 15 box (tgl 14) — Rp 255.000\nKopi Tuku, 11 gelas (tgl 15) — Rp 313.500\nBiaya Admin Transfer — Rp 2.500"
+        },
+        {
+          "file": "/lampiran/2026-12-minggu-3/2026-12-15_04_mandiri-tf-gabungan-syifa-416500.jpg",
+          "tanggal": "2026-12-15",
+          "keterangan": "Livin Mandiri BI Fast — Transfer Gabungan ke Syifa (Tgl 14–15 Des)",
+          "nominal": 416500,
+          "isGabungan": true,
+          "rincianGabungan": "Snack, 10 box (tgl 15) — Rp 150.000\nReguler Syifa, Snack & Lunch (tgl 14) — Rp 185.000\nReguler Syifa, Snack & Lunch (tgl 15) — Rp 81.500\n(Admin BI Fast Rp 2.500)"
+        },
+        {
+          "file": "/lampiran/2026-12-minggu-3/2026-12-16_00_mandiri-tf-heni-mangga.jpg",
+          "tanggal": "2026-12-16",
+          "keterangan": "Livin Mandiri — Transfer ke V Heni Kumaratih (Mangga 4,3 kg)",
+          "nominal": 100000,
+          "isGabungan": false,
+          "rincianGabungan": ""
+        },
+        {
           "file": "/lampiran/2026-12-minggu-3/2026-12-16_01_ayam-taliwang-asad-12box.jpeg",
           "tanggal": "2026-12-16",
           "keterangan": "Ayam Taliwang As'ad — 12 box (Meeting OWL)",
+          "nominal": 711000,
+          "isGabungan": false,
+          "rincianGabungan": ""
+        },
+        {
+          "file": "/lampiran/2026-12-minggu-3/2026-12-16_01b_mandiri-tf-ayam-taliwang-asad.jpg",
+          "tanggal": "2026-12-16",
+          "keterangan": "Livin Mandiri BI Fast — Heriadi Asad / Ayam Taliwang As'ad (+Admin Rp 2.500)",
           "nominal": 711000,
           "isGabungan": false,
           "rincianGabungan": ""
@@ -24,9 +72,25 @@
           "rincianGabungan": ""
         },
         {
+          "file": "/lampiran/2026-12-minggu-3/2026-12-16_02b_mandiri-tf-kopi-tuku-12gelas.jpg",
+          "tanggal": "2026-12-16",
+          "keterangan": "Livin Mandiri — Transfer ke Syifa (Kopi Tuku 12 gelas tgl 16)",
+          "nominal": 321000,
+          "isGabungan": false,
+          "rincianGabungan": ""
+        },
+        {
           "file": "/lampiran/2026-12-minggu-3/2026-12-16_03_snack-box-bu-mey-15box.jpeg",
           "tanggal": "2026-12-16",
           "keterangan": "Nota Bu Mey — Snack Box 15 box (Meeting OWL)",
+          "nominal": 225000,
+          "isGabungan": false,
+          "rincianGabungan": ""
+        },
+        {
+          "file": "/lampiran/2026-12-minggu-3/2026-12-16_03b_mandiri-tf-bu-mey-15box.jpg",
+          "tanggal": "2026-12-16",
+          "keterangan": "Livin Mandiri — Transfer ke Rismayanti / Bu Mey (Snack 15 box tgl 16)",
           "nominal": 225000,
           "isGabungan": false,
           "rincianGabungan": ""
@@ -40,9 +104,25 @@
           "rincianGabungan": ""
         },
         {
+          "file": "/lampiran/2026-12-minggu-3/2026-12-16_04b_mandiri-tf-syifa-reguler.jpg",
+          "tanggal": "2026-12-16",
+          "keterangan": "Livin Mandiri — Transfer ke Syifa (Reguler tgl 16)",
+          "nominal": 320000,
+          "isGabungan": false,
+          "rincianGabungan": ""
+        },
+        {
           "file": "/lampiran/2026-12-minggu-3/2026-12-17_05_rme-enggal-sae-15box.jpeg",
           "tanggal": "2026-12-17",
           "keterangan": "RME / Enggal Sae CV — 15 box (Meeting OWL)",
+          "nominal": 682500,
+          "isGabungan": false,
+          "rincianGabungan": ""
+        },
+        {
+          "file": "/lampiran/2026-12-minggu-3/2026-12-17_05b_mandiri-tf-enggal-sae-rme.jpg",
+          "tanggal": "2026-12-17",
+          "keterangan": "Livin Mandiri BI Fast — Enggal Sae CV / RME 15 box (+Admin Rp 2.500)",
           "nominal": 682500,
           "isGabungan": false,
           "rincianGabungan": ""
@@ -56,6 +136,30 @@
           "rincianGabungan": ""
         },
         {
+          "file": "/lampiran/2026-12-minggu-3/2026-12-17_06b_mandiri-qr-toko-duta-indah.jpg",
+          "tanggal": "2026-12-17",
+          "keterangan": "Livin Mandiri QR — Toko Duta Indah (Cleo 220ml 20 pcs)",
+          "nominal": 48000,
+          "isGabungan": false,
+          "rincianGabungan": ""
+        },
+        {
+          "file": "/lampiran/2026-12-minggu-3/2026-12-17_06c_nota-kopi-tuku-12gelas.jpg",
+          "tanggal": "2026-12-17",
+          "keterangan": "Kopi Tuku Fatmawati — 12 gelas (Meeting OWL tgl 17)",
+          "nominal": 318500,
+          "isGabungan": false,
+          "rincianGabungan": ""
+        },
+        {
+          "file": "/lampiran/2026-12-minggu-3/2026-12-17_06d_mandiri-tf-kopi-tuku-12gelas.jpg",
+          "tanggal": "2026-12-17",
+          "keterangan": "Livin Mandiri BI Fast — Transfer ke Syifa / Kopi Tuku tgl 17 (+Admin Rp 2.500)",
+          "nominal": 318500,
+          "isGabungan": false,
+          "rincianGabungan": ""
+        },
+        {
           "file": "/lampiran/2026-12-minggu-3/2026-12-17_07_bebek-h-slamet-2box.jpeg",
           "tanggal": "2026-12-17",
           "keterangan": "Bebek Goreng H. Slamet — 2 box (Meeting OWL)",
@@ -64,9 +168,25 @@
           "rincianGabungan": ""
         },
         {
+          "file": "/lampiran/2026-12-minggu-3/2026-12-17_07b_mandiri-qr-bebek-h-slamet-2box.jpg",
+          "tanggal": "2026-12-17",
+          "keterangan": "Livin Mandiri QR — Bebek Goreng H. Slamet 2 box (tgl 17)",
+          "nominal": 84000,
+          "isGabungan": false,
+          "rincianGabungan": ""
+        },
+        {
           "file": "/lampiran/2026-12-minggu-3/2026-12-17_08_snack-box-bu-mey-16box.jpeg",
           "tanggal": "2026-12-17",
           "keterangan": "Nota Bu Mey — Snack Box 16 box (Meeting OWL)",
+          "nominal": 240000,
+          "isGabungan": false,
+          "rincianGabungan": ""
+        },
+        {
+          "file": "/lampiran/2026-12-minggu-3/2026-12-17_08b_mandiri-tf-bu-mey-16box.jpg",
+          "tanggal": "2026-12-17",
+          "keterangan": "Livin Mandiri — Transfer ke Rismayanti / Bu Mey (Snack 16 box tgl 17)",
           "nominal": 240000,
           "isGabungan": false,
           "rincianGabungan": ""
@@ -83,6 +203,14 @@
           "file": "/lampiran/2026-12-minggu-3/2026-12-18_10_pagi-sore-cipete-13box.jpeg",
           "tanggal": "2026-12-18",
           "keterangan": "Pagi Sore Cipete — 13 box (Meeting OWL)",
+          "nominal": 629200,
+          "isGabungan": false,
+          "rincianGabungan": ""
+        },
+        {
+          "file": "/lampiran/2026-12-minggu-3/2026-12-18_10b_mandiri-qr-pagi-sore-cipete.jpg",
+          "tanggal": "2026-12-18",
+          "keterangan": "Livin Mandiri QR — RM Pagi Sore Cipete 13 box (tgl 18)",
           "nominal": 629200,
           "isGabungan": false,
           "rincianGabungan": ""
