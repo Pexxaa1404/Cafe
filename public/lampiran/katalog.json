@@ -254,6 +254,22 @@
           "nominal": 118000,
           "isGabungan": false,
           "rincianGabungan": ""
+        },
+        {
+          "file": "/lampiran/2026-12-minggu-3/2026-12-18_16_nota-syifa-tambahan-122000.jpg",
+          "tanggal": "2026-12-18",
+          "keterangan": "Nota Syifa — Tambahan Reguler tgl 18 (Ayam Kecap 6, Perkedel 3, Marmer 2)",
+          "nominal": 122000,
+          "isGabungan": false,
+          "rincianGabungan": ""
+        },
+        {
+          "file": "/lampiran/2026-12-minggu-3/2026-12-18_17_tf-seabank-syifa-122000.jpg",
+          "tanggal": "2026-12-18",
+          "keterangan": "Bukti Transfer SeaBank ke Syifa — Tambahan Reguler tgl 18",
+          "nominal": 122000,
+          "isGabungan": false,
+          "rincianGabungan": ""
         }
       ]
     }
