@@ -15,6 +15,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
   <style>
     :root {
       --brand-primary: #065f46;
@@ -7214,11 +7215,11 @@
     });
 
     // =========================================================================
-    // 1. EXPORT LPJ FORMAT RESMI BRI KOPERASI (.xlsx)
+    // 1. EXPORT LPJ FORMAT RESMI BRI KOPERASI (.xlsx) — EXCELJS (LOGO + BORDER PENUH)
     // =========================================================================
-    function exportLPJFormatBRI(targetIdUm = null) {
-      if (typeof XLSX === 'undefined') {
-        return toast('Library Excel sedang dimuat, coba lagi sebentar.', true);
+    async function exportLPJFormatBRI(targetIdUm = null) {
+      if (typeof ExcelJS === 'undefined') {
+        return toast('Library Excel sedang dimuat, coba klik lagi sebentar.', true);
       }
       const umList = targetIdUm
         ? (STATE.uangMukaList || []).filter(u => u.idUm === targetIdUm)
@@ -7228,27 +7229,65 @@
       }
       const fUmM = document.getElementById('filterUmMulai')?.value || '';
       const fUmS = document.getElementById('filterUmSelesai')?.value || '';
-      const wb = XLSX.utils.book_new();
-      const borderThin = {
-        top: { style: 'thin', color: { rgb: '94A3B8' } },
-        bottom: { style: 'thin', color: { rgb: '94A3B8' } },
-        left: { style: 'thin', color: { rgb: '94A3B8' } },
-        right: { style: 'thin', color: { rgb: '94A3B8' } }
+      const wb = new ExcelJS.Workbook();
+      wb.creator = 'MIG Cafe POS';
+
+      // Muat logo koperasi asli untuk di-embed di B2:C5
+      let logoId = null;
+      try {
+        const logoRes = await fetch('/logo-koperasi.jpeg');
+        if (logoRes.ok) {
+          const logoBuf = await logoRes.arrayBuffer();
+          logoId = wb.addImage({ buffer: logoBuf, extension: 'jpeg' });
+        }
+      } catch (_) {}
+
+      const thinBorder = {
+        top: { style: 'thin', color: { argb: 'FF334155' } },
+        bottom: { style: 'thin', color: { argb: 'FF334155' } },
+        left: { style: 'thin', color: { argb: 'FF334155' } },
+        right: { style: 'thin', color: { argb: 'FF334155' } }
+      };
+      const fmtTglExcel = (iso) => {
+        const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        return m ? `${m[3]}/${m[2]}/${m[1]}` : (iso || '');
       };
 
+      const usedNames = new Set();
       umList.forEach((um, sIdx) => {
         const items = (targetIdUm && STATE.umAktifLPJ === targetIdUm)
           ? ambilRincianLPJTerfilter(um)
           : (Array.isArray(um.rincianBelanja) ? um.rincianBelanja : []).filter(r =>
               (!fUmM || String(r.tanggal) >= fUmM) && (!fUmS || String(r.tanggal) <= fUmS)
             );
-        const rows = [];
-        rows.push(['', '', '', '', '', '', '', '', '']);
-        rows.push(['', '', '', 'LAPORAN PERTANGGUNGJAWABAN BRI', '', '', '', '', '']);
-        rows.push(['', '', '', '', '', '', '', '', '']);
-        rows.push(['', '', '', 'KOPERASI MANDIRI INSAN GEMILANG', '', '', '', '', '']);
-        rows.push(['', '', '', '', '', '', '', '', '']);
-        rows.push(['', '', '', '', '', '', '', '', '']);
+
+        let baseName = String(um.judulUm || um.judul || `LPJ_${sIdx + 1}`).replace(/[\\/*?:[\]]/g, '').trim().slice(0, 28) || `LPJ_${sIdx + 1}`;
+        let sheetName = baseName;
+        let dup = 2;
+        while (usedNames.has(sheetName)) sheetName = `${baseName.slice(0, 25)}_${dup++}`;
+        usedNames.add(sheetName);
+
+        const ws = wb.addWorksheet(sheetName);
+        ws.columns = [
+          { width: 3 }, { width: 6 }, { width: 13 }, { width: 20 }, { width: 42 },
+          { width: 16 }, { width: 16 }, { width: 16 }, { width: 14 }
+        ];
+
+        // Logo koperasi di B2:C5
+        if (logoId !== null) {
+          ws.addImage(logoId, 'B2:C5');
+        }
+
+        // Judul header
+        ws.mergeCells('D2:I3');
+        ws.getCell('D2').value = 'LAPORAN PERTANGGUNGJAWABAN BRI';
+        ws.getCell('D2').font = { name: 'Calibri', size: 14, bold: true };
+        ws.getCell('D2').alignment = { horizontal: 'center', vertical: 'middle' };
+
+        ws.mergeCells('D4:I5');
+        ws.getCell('D4').value = 'KOPERASI MANDIRI INSAN GEMILANG';
+        ws.getCell('D4').font = { name: 'Calibri', size: 12, bold: true };
+        ws.getCell('D4').alignment = { horizontal: 'center', vertical: 'middle' };
 
         const dataStartRow = 13;
         const lastDataRow = dataStartRow + items.length;
@@ -7256,28 +7295,56 @@
         const nominalUmVal = Number(um.nominalUm ?? um.nominalUM) || 0;
         const totalKreditCalc = items.reduce((a, it) => a + (Number(it.totalHpp ?? it.totalBelanja ?? ((Number(it.qty) || 1) * (Number(it.hargaBeli) || 0))) || 0), 0);
         const saldoAkhirCalc = nominalUmVal - totalKreditCalc;
-        const isReimburse = saldoAkhirCalc < 0;
-        const rekText = isReimburse
+        const rekText = saldoAkhirCalc < 0
           ? 'REKENING BRI A.N V HENI KUMARATIH 092201036736532'
           : 'TRANSFER KE REK BRI 034101001238563\nA.N KOPERASI MANDIRI INSAN GEMILANG';
-        const fmtTglExcel = (iso) => {
-          const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
-          return m ? `${m[3]}/${m[2]}/${m[1]}` : (iso || '');
-        };
 
-        rows.push(['', 'Saldo Awal', '', { t: 'n', v: nominalUmVal, f: `F${dataStartRow}` }, '', '', '', '', '']);
-        rows.push(['', 'Total Debit', '', { t: 'n', v: nominalUmVal, f: `F${totalRow}` }, '', rekText, '', '', '']);
-        rows.push(['', 'Total Kredit', '', { t: 'n', v: totalKreditCalc, f: `G${totalRow}` }, '', '', '', '', '']);
-        rows.push(['', 'Saldo Akhir', '', { t: 'n', v: saldoAkhirCalc, f: `H${totalRow}` }, '', '', '', '', '']);
-        rows.push(['', '', '', '', '', '', '', '', '']);
-        rows.push(['', 'NO', 'TANGGAL', 'URAIAN TRANSAKSI', 'Type', 'DEBIT', 'KREDIT', 'SALDO', 'KET']);
+        // Ringkasan B7:D10 + Rekening F8:I9
+        const summaryRows = [
+          [7, 'Saldo Awal', `F${dataStartRow}`, nominalUmVal],
+          [8, 'Total Debit', `F${totalRow}`, nominalUmVal],
+          [9, 'Total Kredit', `G${totalRow}`, totalKreditCalc],
+          [10, 'Saldo Akhir', `H${totalRow}`, saldoAkhirCalc]
+        ];
+        summaryRows.forEach(([r, lbl, fml, val]) => {
+          ws.getCell(`B${r}`).value = lbl;
+          ws.getCell(`B${r}`).font = { name: 'Calibri', size: 11, bold: true };
+          const cVal = ws.getCell(`D${r}`);
+          cVal.value = { formula: fml, result: val };
+          cVal.font = { name: 'Calibri', size: 11, bold: true };
+          cVal.numFmt = '"Rp"#,##0;-"Rp"#,##0;"-"';
+          cVal.alignment = { horizontal: 'right' };
+        });
+
+        ws.mergeCells('F8:I9');
+        const cRek = ws.getCell('F8');
+        cRek.value = rekText;
+        cRek.font = { name: 'Calibri', size: 10, bold: true };
+        cRek.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+
+        // Header tabel baris 12 (kuning #FFFF00 + border penuh)
+        const headers = ['NO', 'TANGGAL', 'URAIAN TRANSAKSI', 'Type', 'DEBIT', 'KREDIT', 'SALDO', 'KET'];
+        ws.getRow(12).height = 24;
+        headers.forEach((h, idx) => {
+          const cell = ws.getCell(12, idx + 2);
+          cell.value = h;
+          cell.font = { name: 'Calibri', size: 11, bold: true, color: { argb: 'FF000000' } };
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFFF00' } };
+          cell.alignment = { horizontal: 'center', vertical: 'middle' };
+          cell.border = thinBorder;
+        });
 
         // Baris 13: Saldo UM
         let runningSaldo = nominalUmVal;
-        rows.push([
-          '', 1, fmtTglExcel(um.tglMulai), 'Saldo', um.judulUm || um.judul || `UM Tahap ${sIdx + 1}`,
-          nominalUmVal, null, { t: 'n', v: runningSaldo, f: `F${dataStartRow}` }, ''
-        ]);
+        const r13 = ws.getRow(dataStartRow);
+        r13.getCell(2).value = 1;
+        r13.getCell(3).value = fmtTglExcel(um.tglMulai);
+        r13.getCell(4).value = 'Saldo';
+        r13.getCell(5).value = um.judulUm || um.judul || `UM Tahap ${sIdx + 1}`;
+        r13.getCell(6).value = nominalUmVal;
+        r13.getCell(7).value = null;
+        r13.getCell(8).value = { formula: `F${dataStartRow}`, result: runningSaldo };
+        r13.getCell(9).value = null;
 
         // Baris rincian belanja
         items.forEach((it, idx) => {
@@ -7285,110 +7352,88 @@
           const prevR = rNum - 1;
           const total = Number(it.totalHpp ?? it.totalBelanja ?? ((Number(it.qty) || 1) * (Number(it.hargaBeli) || 0))) || 0;
           runningSaldo -= total;
-          rows.push([
-            '',
-            idx + 2,
-            fmtTglExcel(it.tanggal),
-            it.kategori || 'Persediaan',
-            it.namaProduk || it.namaBarang || '-',
-            null,
-            total,
-            { t: 'n', v: runningSaldo, f: `H${prevR}+N(F${rNum})-N(G${rNum})` },
-            ''
-          ]);
+          const row = ws.getRow(rNum);
+          row.getCell(2).value = idx + 2;
+          row.getCell(3).value = fmtTglExcel(it.tanggal);
+          row.getCell(4).value = it.kategori || 'Persediaan';
+          row.getCell(5).value = it.namaProduk || it.namaBarang || '-';
+          row.getCell(6).value = null;
+          row.getCell(7).value = total;
+          row.getCell(8).value = { formula: `H${prevR}+F${rNum}-G${rNum}`, result: runningSaldo };
+          row.getCell(9).value = null;
         });
 
         // Baris TOTAL
-        rows.push([
-          '', 'TOTAL', '', '', '',
-          { t: 'n', v: nominalUmVal, f: `SUM(F${dataStartRow}:F${lastDataRow})` },
-          { t: 'n', v: totalKreditCalc, f: `SUM(G${dataStartRow}:G${lastDataRow})` },
-          { t: 'n', v: runningSaldo, f: `H${lastDataRow}` },
-          ''
-        ]);
+        ws.mergeCells(`B${totalRow}:E${totalRow}`);
+        const rTot = ws.getRow(totalRow);
+        rTot.getCell(2).value = 'TOTAL';
+        rTot.getCell(6).value = { formula: `SUM(F${dataStartRow}:F${lastDataRow})`, result: nominalUmVal };
+        rTot.getCell(7).value = { formula: `SUM(G${dataStartRow}:G${lastDataRow})`, result: totalKreditCalc };
+        rTot.getCell(8).value = { formula: `H${lastDataRow}`, result: runningSaldo };
+        rTot.getCell(9).value = null;
 
-        rows.push(['', 'Demikian laporan ini dibuat dengan sebenar-benarnya. Terima kasih', '', '', '', '', '', '', '']);
-        rows.push(['', '', '', '', '', { t: 'n', v: runningSaldo, f: `H${totalRow}` }, '', '', '']);
-        rows.push(['', '', '', '', '', '', '', '', '']);
-        rows.push(['', '', '', '', '', '', '', '', '']);
-        rows.push(['', `Jakarta, ${fmtTglExcel(STATE.tanggalHariIni || hariIniWIB())}`, '', '', '', '', '', '', '']);
-        rows.push(['', '', '', '', '', '', '', '', '']);
-        rows.push(['', 'Dilaporkan Oleh,', '', '', 'Diperiksa Oleh,', '', 'Disetujui Oleh,', '', '']);
-        rows.push(['', '', '', '', '', '', '', '', '']);
-        rows.push(['', '', '', '', '', '', '', '', '']);
-        rows.push(['', '', '', '', '', '', '', '', '']);
-        rows.push(['', 'V Heni Kumaratih', '', '', 'Riqke Elfitrah', '', 'Jhon Sudiarman. S', '', '']);
-        rows.push(['', 'Adm Tax', '', '', 'Bendahara Koperasi', '', 'Ketua Koperasi', '', '']);
-
-        const ws = XLSX.utils.aoa_to_sheet(rows);
-        ws['!cols'] = [
-          { wch: 3 }, { wch: 6 }, { wch: 13 }, { wch: 20 }, { wch: 42 },
-          { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 14 }
-        ];
-        ws['!rows'] = [
-          { hpt: 12 }, { hpt: 22 }, { hpt: 18 }, { hpt: 20 }, { hpt: 16 }, { hpt: 10 },
-          { hpt: 19 }, { hpt: 20 }, { hpt: 20 }, { hpt: 19 }, { hpt: 10 }, { hpt: 24 }
-        ];
-        const ttdLabelRow = totalRow + 6;
-        const ttdNamaRow = totalRow + 10;
-        const ttdJabRow = totalRow + 11;
-        ws['!merges'] = [
-          { s: { r: 1, c: 3 }, e: { r: 2, c: 8 } }, // D2:I3
-          { s: { r: 3, c: 3 }, e: { r: 4, c: 8 } }, // D4:I5
-          { s: { r: 7, c: 5 }, e: { r: 8, c: 8 } }, // F8:I9
-          { s: { r: totalRow - 1, c: 1 }, e: { r: totalRow - 1, c: 4 } }, // B..E TOTAL
-          { s: { r: ttdLabelRow, c: 1 }, e: { r: ttdLabelRow, c: 2 } },
-          { s: { r: ttdLabelRow, c: 6 }, e: { r: ttdLabelRow, c: 7 } },
-          { s: { r: ttdNamaRow, c: 1 }, e: { r: ttdNamaRow, c: 2 } },
-          { s: { r: ttdNamaRow, c: 6 }, e: { r: ttdNamaRow, c: 7 } },
-          { s: { r: ttdJabRow, c: 1 }, e: { r: ttdJabRow, c: 2 } },
-          { s: { r: ttdJabRow, c: 6 }, e: { r: ttdJabRow, c: 7 } }
-        ];
-
-        // Styling header & tabel persis template BRI Koperasi
-        if (ws['D2']) ws['D2'].s = { font: { bold: true, sz: 14 }, alignment: { horizontal: 'center', vertical: 'center' } };
-        if (ws['D4']) ws['D4'].s = { font: { bold: true, sz: 12 }, alignment: { horizontal: 'center', vertical: 'center' } };
-        if (ws['F8']) ws['F8'].s = { font: { bold: true, sz: 10 }, alignment: { horizontal: 'center', vertical: 'center', wrapText: true } };
-        for (let r = 7; r <= 10; r++) {
-          if (ws[`B${r}`]) ws[`B${r}`].s = { font: { bold: true } };
-          if (ws[`D${r}`]) ws[`D${r}`].s = { font: { bold: true }, numFmt: '"Rp"#,##0' };
-        }
-        const fBawah = ws[`F${totalRow + 2}`];
-        if (fBawah) fBawah.s = { font: { bold: true }, numFmt: '"Rp"#,##0;-"Rp"#,##0;"-"' };
-        for (let c = 1; c <= 8; c++) {
-          const addr = XLSX.utils.encode_cell({ r: 11, c });
-          if (ws[addr]) {
-            ws[addr].s = {
-              font: { bold: true, color: { rgb: '000000' } },
-              fill: { fgColor: { rgb: 'FFFF00' } },
-              alignment: { horizontal: 'center', vertical: 'center' },
-              border: borderThin
-            };
-          }
-        }
-        for (let r = dataStartRow - 1; r < totalRow; r++) {
-          for (let c = 1; c <= 8; c++) {
-            const addr = XLSX.utils.encode_cell({ r, c });
-            if (!ws[addr]) ws[addr] = { t: 'z', v: '' };
-            const isNum = c >= 5 && c <= 7;
-            const isTot = r === totalRow - 1;
-            ws[addr].s = {
-              font: { bold: isTot },
-              fill: isTot ? { fgColor: { rgb: 'F1F5F9' } } : undefined,
-              numFmt: isNum ? '#,##0;(#,##0);"-"' : undefined,
-              alignment: { horizontal: isNum ? 'right' : (c === 1 || c === 2 ? 'center' : 'left') },
-              border: borderThin
-            };
+        // Border & formatting penuh untuk semua baris data + TOTAL (B13:I{totalRow})
+        for (let r = dataStartRow; r <= totalRow; r++) {
+          const isTot = r === totalRow;
+          for (let c = 2; c <= 9; c++) {
+            const cell = ws.getCell(r, c);
+            const isNum = c >= 6 && c <= 8;
+            cell.font = { name: 'Calibri', size: 11, bold: isTot };
+            if (isTot) {
+              cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF1F5F9' } };
+            }
+            if (isNum) {
+              cell.numFmt = '#,##0;(#,##0);"-"';
+              cell.alignment = { horizontal: 'right', vertical: 'middle' };
+            } else {
+              cell.alignment = { horizontal: (c === 2 || c === 3 || isTot) ? 'center' : 'left', vertical: 'middle' };
+            }
+            cell.border = thinBorder;
           }
         }
 
-        const safeName = String(um.judulUm || um.judul || `LPJ_${sIdx + 1}`).replace(/[\\/*?:[\]]/g, '').slice(0, 30);
-        XLSX.utils.book_append_sheet(wb, ws, safeName || `LPJ_${sIdx + 1}`);
+        // Penutup & Tanda Tangan
+        ws.getCell(`B${totalRow + 1}`).value = 'Demikian laporan ini dibuat dengan sebenar-benarnya. Terima kasih';
+        const cBawah = ws.getCell(`F${totalRow + 2}`);
+        cBawah.value = { formula: `H${totalRow}`, result: runningSaldo };
+        cBawah.font = { name: 'Calibri', size: 11, bold: true };
+        cBawah.numFmt = '"Rp"#,##0;-"Rp"#,##0;"-"';
+        cBawah.alignment = { horizontal: 'right' };
+
+        ws.getCell(`B${totalRow + 5}`).value = `Jakarta, ${fmtTglExcel(STATE.tanggalHariIni || hariIniWIB())}`;
+
+        const rLbl = totalRow + 7;
+        const rNam = totalRow + 11;
+        const rJab = totalRow + 12;
+        ws.mergeCells(`B${rLbl}:C${rLbl}`); ws.getCell(`B${rLbl}`).value = 'Dilaporkan Oleh,';
+        ws.getCell(`E${rLbl}`).value = 'Diperiksa Oleh,';
+        ws.mergeCells(`G${rLbl}:H${rLbl}`); ws.getCell(`G${rLbl}`).value = 'Disetujui Oleh,';
+
+        ws.mergeCells(`B${rNam}:C${rNam}`); ws.getCell(`B${rNam}`).value = 'V Heni Kumaratih';
+        ws.getCell(`E${rNam}`).value = 'Riqke Elfitrah';
+        ws.mergeCells(`G${rNam}:H${rNam}`); ws.getCell(`G${rNam}`).value = 'Jhon Sudiarman. S';
+
+        ws.mergeCells(`B${rJab}:C${rJab}`); ws.getCell(`B${rJab}`).value = 'Adm Tax';
+        ws.getCell(`E${rJab}`).value = 'Bendahara Koperasi';
+        ws.mergeCells(`G${rJab}:H${rJab}`); ws.getCell(`G${rJab}`).value = 'Ketua Koperasi';
+
+        [rLbl, rNam, rJab].forEach((rr) => {
+          ['B', 'E', 'G'].forEach((col) => {
+            ws.getCell(`${col}${rr}`).alignment = { horizontal: 'center' };
+            if (rr === rNam) ws.getCell(`${col}${rr}`).font = { name: 'Calibri', size: 11, bold: true };
+          });
+        });
       });
 
       const periodeSuffix = (fUmM && fUmS) ? `${fUmM}_sd_${fUmS}` : (STATE.tanggalHariIni || hariIniWIB());
       const fname = `LPJ_UM_Cafe_BRI_${periodeSuffix}.xlsx`;
-      XLSX.writeFile(wb, fname);
+      const buffer = await wb.xlsx.writeBuffer();
+      const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = fname;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
       toast(`LPJ Format BRI (${fname}) berhasil di-download!`);
     }
 
