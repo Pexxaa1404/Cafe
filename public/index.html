@@ -7423,6 +7423,26 @@
             if (rr === rNam) ws.getCell(`${col}${rr}`).font = { name: 'Calibri', size: 11, bold: true };
           });
         });
+
+        // Border kotak header (B2:I5), kotak rekening (F8:I9), dan border luar penuh (B2:I{rJab+1})
+        const med = { style: 'medium', color: { argb: 'FF0F172A' } };
+        const thn = { style: 'thin', color: { argb: 'FF334155' } };
+        const applyBoxBorder = (r1, c1, r2, c2, edgeStyle) => {
+          for (let r = r1; r <= r2; r++) {
+            for (let c = c1; c <= c2; c++) {
+              const cell = ws.getCell(r, c);
+              const b = { ...(cell.border || {}) };
+              if (r === r1) b.top = edgeStyle;
+              if (r === r2) b.bottom = edgeStyle;
+              if (c === c1) b.left = edgeStyle;
+              if (c === c2) b.right = edgeStyle;
+              cell.border = b;
+            }
+          }
+        };
+        applyBoxBorder(2, 2, 5, 9, thn);       // Kotak Header (Logo + Judul)
+        applyBoxBorder(8, 6, 9, 9, thn);       // Kotak Rekening Transfer
+        applyBoxBorder(2, 2, rJab + 1, 9, med); // Border Luar Penuh seluruh form LPJ
       });
 
       const periodeSuffix = (fUmM && fUmS) ? `${fUmM}_sd_${fUmS}` : (STATE.tanggalHariIni || hariIniWIB());
