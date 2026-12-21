@@ -7253,23 +7253,30 @@
         const dataStartRow = 13;
         const lastDataRow = dataStartRow + items.length;
         const totalRow = lastDataRow + 1;
+        const nominalUmVal = Number(um.nominalUm ?? um.nominalUM) || 0;
         const totalKreditCalc = items.reduce((a, it) => a + (Number(it.totalHpp ?? it.totalBelanja ?? ((Number(it.qty) || 1) * (Number(it.hargaBeli) || 0))) || 0), 0);
-        const isReimburse = (Number(um.nominalUm ?? um.nominalUM) || 0) < totalKreditCalc;
+        const saldoAkhirCalc = nominalUmVal - totalKreditCalc;
+        const isReimburse = saldoAkhirCalc < 0;
         const rekText = isReimburse
           ? 'REKENING BRI A.N V HENI KUMARATIH 092201036736532'
           : 'TRANSFER KE REK BRI 034101001238563\nA.N KOPERASI MANDIRI INSAN GEMILANG';
+        const fmtTglExcel = (iso) => {
+          const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+          return m ? `${m[3]}/${m[2]}/${m[1]}` : (iso || '');
+        };
 
-        rows.push(['', 'Saldo Awal', '', { f: `F${dataStartRow}` }, '', '', '', '', '']);
-        rows.push(['', 'Total Debit', '', { f: `F${totalRow}` }, '', rekText, '', '', '']);
-        rows.push(['', 'Total Kredit', '', { f: `G${totalRow}` }, '', '', '', '', '']);
-        rows.push(['', 'Saldo Akhir', '', { f: `H${totalRow}` }, '', '', '', '', '']);
+        rows.push(['', 'Saldo Awal', '', { t: 'n', v: nominalUmVal, f: `F${dataStartRow}` }, '', '', '', '', '']);
+        rows.push(['', 'Total Debit', '', { t: 'n', v: nominalUmVal, f: `F${totalRow}` }, '', rekText, '', '', '']);
+        rows.push(['', 'Total Kredit', '', { t: 'n', v: totalKreditCalc, f: `G${totalRow}` }, '', '', '', '', '']);
+        rows.push(['', 'Saldo Akhir', '', { t: 'n', v: saldoAkhirCalc, f: `H${totalRow}` }, '', '', '', '', '']);
         rows.push(['', '', '', '', '', '', '', '', '']);
         rows.push(['', 'NO', 'TANGGAL', 'URAIAN TRANSAKSI', 'Type', 'DEBIT', 'KREDIT', 'SALDO', 'KET']);
 
         // Baris 13: Saldo UM
+        let runningSaldo = nominalUmVal;
         rows.push([
-          '', 1, um.tglMulai || '', 'Saldo', um.judulUm || um.judul || `UM Tahap ${sIdx + 1}`,
-          Number(um.nominalUm ?? um.nominalUM) || 0, null, { f: `F${dataStartRow}` }, ''
+          '', 1, fmtTglExcel(um.tglMulai), 'Saldo', um.judulUm || um.judul || `UM Tahap ${sIdx + 1}`,
+          nominalUmVal, '', { t: 'n', v: runningSaldo, f: `F${dataStartRow}` }, ''
         ]);
 
         // Baris rincian belanja
@@ -7277,15 +7284,16 @@
           const rNum = dataStartRow + 1 + idx;
           const prevR = rNum - 1;
           const total = Number(it.totalHpp ?? it.totalBelanja ?? ((Number(it.qty) || 1) * (Number(it.hargaBeli) || 0))) || 0;
+          runningSaldo -= total;
           rows.push([
             '',
             idx + 2,
-            it.tanggal || '',
+            fmtTglExcel(it.tanggal),
             it.kategori || 'Persediaan',
             it.namaProduk || it.namaBarang || '-',
-            null,
+            '',
             total,
-            { f: `H${prevR}+F${rNum}-G${rNum}` },
+            { t: 'n', v: runningSaldo, f: `H${prevR}+F${rNum}-G${rNum}` },
             ''
           ]);
         });
@@ -7293,17 +7301,17 @@
         // Baris TOTAL
         rows.push([
           '', 'TOTAL', '', '', '',
-          { f: `SUM(F${dataStartRow}:F${lastDataRow})` },
-          { f: `SUM(G${dataStartRow}:G${lastDataRow})` },
-          { f: `H${lastDataRow}` },
+          { t: 'n', v: nominalUmVal, f: `SUM(F${dataStartRow}:F${lastDataRow})` },
+          { t: 'n', v: totalKreditCalc, f: `SUM(G${dataStartRow}:G${lastDataRow})` },
+          { t: 'n', v: runningSaldo, f: `H${lastDataRow}` },
           ''
         ]);
 
         rows.push(['', 'Demikian laporan ini dibuat dengan sebenar-benarnya. Terima kasih', '', '', '', '', '', '', '']);
-        rows.push(['', '', '', '', '', { f: `H${totalRow}` }, '', '', '']);
+        rows.push(['', '', '', '', '', { t: 'n', v: runningSaldo, f: `H${totalRow}` }, '', '', '']);
         rows.push(['', '', '', '', '', '', '', '', '']);
         rows.push(['', '', '', '', '', '', '', '', '']);
-        rows.push(['', `Jakarta, ${STATE.tanggalHariIni || hariIniWIB()}`, '', '', '', '', '', '', '']);
+        rows.push(['', `Jakarta, ${fmtTglExcel(STATE.tanggalHariIni || hariIniWIB())}`, '', '', '', '', '', '', '']);
         rows.push(['', '', '', '', '', '', '', '', '']);
         rows.push(['', 'Dilaporkan Oleh,', '', '', 'Diperiksa Oleh,', '', 'Disetujui Oleh,', '', '']);
         rows.push(['', '', '', '', '', '', '', '', '']);
@@ -7314,8 +7322,12 @@
 
         const ws = XLSX.utils.aoa_to_sheet(rows);
         ws['!cols'] = [
-          { wch: 3 }, { wch: 6 }, { wch: 13 }, { wch: 20 }, { wch: 36 },
-          { wch: 15 }, { wch: 15 }, { wch: 15 }, { wch: 14 }
+          { wch: 3 }, { wch: 6 }, { wch: 13 }, { wch: 20 }, { wch: 42 },
+          { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 14 }
+        ];
+        ws['!rows'] = [
+          { hpt: 12 }, { hpt: 22 }, { hpt: 18 }, { hpt: 20 }, { hpt: 16 }, { hpt: 10 },
+          { hpt: 19 }, { hpt: 20 }, { hpt: 20 }, { hpt: 19 }, { hpt: 10 }, { hpt: 24 }
         ];
         const ttdLabelRow = totalRow + 6;
         const ttdNamaRow = totalRow + 10;
