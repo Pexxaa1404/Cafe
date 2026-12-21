@@ -7253,9 +7253,14 @@
         const dataStartRow = 13;
         const lastDataRow = dataStartRow + items.length;
         const totalRow = lastDataRow + 1;
+        const totalKreditCalc = items.reduce((a, it) => a + (Number(it.totalHpp ?? it.totalBelanja ?? ((Number(it.qty) || 1) * (Number(it.hargaBeli) || 0))) || 0), 0);
+        const isReimburse = (Number(um.nominalUm ?? um.nominalUM) || 0) < totalKreditCalc;
+        const rekText = isReimburse
+          ? 'REKENING BRI A.N V HENI KUMARATIH 092201036736532'
+          : 'TRANSFER KE REK BRI 034101001238563\nA.N KOPERASI MANDIRI INSAN GEMILANG';
 
         rows.push(['', 'Saldo Awal', '', { f: `F${dataStartRow}` }, '', '', '', '', '']);
-        rows.push(['', 'Total Debit', '', { f: `F${totalRow}` }, '', 'TRANSFER KE REK BRI 034101001238563\nA.N KOPERASI MANDIRI INSAN GEMILANG', '', '', '']);
+        rows.push(['', 'Total Debit', '', { f: `F${totalRow}` }, '', rekText, '', '', '']);
         rows.push(['', 'Total Kredit', '', { f: `G${totalRow}` }, '', '', '', '', '']);
         rows.push(['', 'Saldo Akhir', '', { f: `H${totalRow}` }, '', '', '', '', '']);
         rows.push(['', '', '', '', '', '', '', '', '']);
@@ -7277,11 +7282,11 @@
             idx + 2,
             it.tanggal || '',
             it.kategori || 'Persediaan',
-            `${it.namaProduk || it.namaBarang || '-'}${it.vendor ? ' (' + it.vendor + ')' : ''}`,
+            it.namaProduk || it.namaBarang || '-',
             null,
             total,
             { f: `H${prevR}+F${rNum}-G${rNum}` },
-            it.keterangan || ''
+            ''
           ]);
         });
 
@@ -7295,6 +7300,8 @@
         ]);
 
         rows.push(['', 'Demikian laporan ini dibuat dengan sebenar-benarnya. Terima kasih', '', '', '', '', '', '', '']);
+        rows.push(['', '', '', '', '', { f: `H${totalRow}` }, '', '', '']);
+        rows.push(['', '', '', '', '', '', '', '', '']);
         rows.push(['', '', '', '', '', '', '', '', '']);
         rows.push(['', `Jakarta, ${STATE.tanggalHariIni || hariIniWIB()}`, '', '', '', '', '', '', '']);
         rows.push(['', '', '', '', '', '', '', '', '']);
@@ -7307,23 +7314,41 @@
 
         const ws = XLSX.utils.aoa_to_sheet(rows);
         ws['!cols'] = [
-          { wch: 3 }, { wch: 6 }, { wch: 13 }, { wch: 20 }, { wch: 34 },
-          { wch: 15 }, { wch: 15 }, { wch: 15 }, { wch: 18 }
+          { wch: 3 }, { wch: 6 }, { wch: 13 }, { wch: 20 }, { wch: 36 },
+          { wch: 15 }, { wch: 15 }, { wch: 15 }, { wch: 14 }
+        ];
+        const ttdLabelRow = totalRow + 6;
+        const ttdNamaRow = totalRow + 10;
+        const ttdJabRow = totalRow + 11;
+        ws['!merges'] = [
+          { s: { r: 1, c: 3 }, e: { r: 2, c: 8 } }, // D2:I3
+          { s: { r: 3, c: 3 }, e: { r: 4, c: 8 } }, // D4:I5
+          { s: { r: 7, c: 5 }, e: { r: 8, c: 8 } }, // F8:I9
+          { s: { r: totalRow - 1, c: 1 }, e: { r: totalRow - 1, c: 4 } }, // B..E TOTAL
+          { s: { r: ttdLabelRow, c: 1 }, e: { r: ttdLabelRow, c: 2 } },
+          { s: { r: ttdLabelRow, c: 6 }, e: { r: ttdLabelRow, c: 7 } },
+          { s: { r: ttdNamaRow, c: 1 }, e: { r: ttdNamaRow, c: 2 } },
+          { s: { r: ttdNamaRow, c: 6 }, e: { r: ttdNamaRow, c: 7 } },
+          { s: { r: ttdJabRow, c: 1 }, e: { r: ttdJabRow, c: 2 } },
+          { s: { r: ttdJabRow, c: 6 }, e: { r: ttdJabRow, c: 7 } }
         ];
 
-        // Styling header & tabel
-        if (ws['D2']) ws['D2'].s = { font: { bold: true, sz: 14 } };
-        if (ws['D4']) ws['D4'].s = { font: { bold: true, sz: 12 } };
+        // Styling header & tabel persis template BRI Koperasi
+        if (ws['D2']) ws['D2'].s = { font: { bold: true, sz: 14 }, alignment: { horizontal: 'center', vertical: 'center' } };
+        if (ws['D4']) ws['D4'].s = { font: { bold: true, sz: 12 }, alignment: { horizontal: 'center', vertical: 'center' } };
+        if (ws['F8']) ws['F8'].s = { font: { bold: true, sz: 10 }, alignment: { horizontal: 'center', vertical: 'center', wrapText: true } };
         for (let r = 7; r <= 10; r++) {
           if (ws[`B${r}`]) ws[`B${r}`].s = { font: { bold: true } };
-          if (ws[`D${r}`]) ws[`D${r}`].s = { font: { bold: true }, numFmt: '#,##0' };
+          if (ws[`D${r}`]) ws[`D${r}`].s = { font: { bold: true }, numFmt: '"Rp"#,##0' };
         }
+        const fBawah = ws[`F${totalRow + 2}`];
+        if (fBawah) fBawah.s = { font: { bold: true }, numFmt: '"Rp"#,##0;-"Rp"#,##0;"-"' };
         for (let c = 1; c <= 8; c++) {
           const addr = XLSX.utils.encode_cell({ r: 11, c });
           if (ws[addr]) {
             ws[addr].s = {
-              font: { bold: true, color: { rgb: 'FFFFFF' } },
-              fill: { fgColor: { rgb: '1E3A8A' } },
+              font: { bold: true, color: { rgb: '000000' } },
+              fill: { fgColor: { rgb: 'FFFF00' } },
               alignment: { horizontal: 'center', vertical: 'center' },
               border: borderThin
             };
@@ -7337,8 +7362,8 @@
             const isTot = r === totalRow - 1;
             ws[addr].s = {
               font: { bold: isTot },
-              fill: isTot ? { fgColor: { rgb: 'E2E8F0' } } : undefined,
-              numFmt: isNum ? '#,##0' : undefined,
+              fill: isTot ? { fgColor: { rgb: 'F1F5F9' } } : undefined,
+              numFmt: isNum ? '#,##0;(#,##0);"-"' : undefined,
               alignment: { horizontal: isNum ? 'right' : (c === 1 || c === 2 ? 'center' : 'left') },
               border: borderThin
             };
