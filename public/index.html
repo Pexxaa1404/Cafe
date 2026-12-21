@@ -5567,7 +5567,9 @@
           }
           if (sumCols.includes(ci)) {
             const colLetter = XLSX.utils.encode_col(ci);
-            return { f: `SUM(${colLetter}${dataStartIdx + 1}:${colLetter}${dataEndIdx + 1})` };
+            // SUBTOTAL(109) = jumlah hanya baris yang terlihat, jadi total ikut berubah saat filter tanggal di Excel dipakai
+            const cached = dataRows.reduce((a, r) => a + (Number(r[ci]) || 0), 0);
+            return { t: 'n', v: cached, f: `SUBTOTAL(109,${colLetter}${dataStartIdx + 1}:${colLetter}${dataEndIdx + 1})` };
           }
           return '';
         });

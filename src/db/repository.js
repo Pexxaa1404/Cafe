@@ -1065,14 +1065,27 @@ function createRepository(db) {
         sql: 'DELETE FROM detail_transaksi WHERE id_trx = ?',
         params: [idTrx]
       });
-      for (const d of hasil.detailItems) {
+      // Distribusikan diskon ke tiap item (sama seperti simpanTransaksi) agar SUM(subtotal_jual) === total_belanja
+      const totalSubtotalRevisi = hasil.detailItems.reduce((s, d) => s + (Number(d.subtotalJual) || 0), 0);
+      let sisaDiskonRevisi = Math.max(0, Math.round(Number(hasil.diskonPotongan) || 0));
+      for (let idx = 0; idx < hasil.detailItems.length; idx++) {
+        const d = hasil.detailItems[idx];
+        let jualNetto = Number(d.subtotalJual) || 0;
+        if (sisaDiskonRevisi > 0 && totalSubtotalRevisi > 0) {
+          const pot = idx === hasil.detailItems.length - 1
+            ? sisaDiskonRevisi
+            : Math.min(sisaDiskonRevisi, Math.round((hasil.diskonPotongan * jualNetto) / totalSubtotalRevisi));
+          jualNetto = Math.max(0, jualNetto - pot);
+          sisaDiskonRevisi = Math.max(0, sisaDiskonRevisi - pot);
+        }
+        const hargaJualNetto = d.qty > 0 ? Math.round(jualNetto / d.qty) : d.hargaJualEfektif;
         batchOps.push({
           sql: `INSERT INTO detail_transaksi
                 (id_trx, tanggal, nama_pelanggan, kode_produk, nama_produk, kategori, vendor, qty, harga_beli_satuan, subtotal_hpp, harga_jual_efektif, subtotal_jual, status_item, catatan_item)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'AKTIF', ?)`,
           params: [
             idTrx, tglBaru, namaPelanggan, d.kodeProduk, d.namaProduk, d.kategori, d.vendor,
-            d.qty, d.hargaBeliSatuan, d.subtotalHPP, d.hargaJualEfektif, d.subtotalJual, d.catatanItem
+            d.qty, d.hargaBeliSatuan, d.subtotalHPP, hargaJualNetto, jualNetto, d.catatanItem
           ]
         });
       }

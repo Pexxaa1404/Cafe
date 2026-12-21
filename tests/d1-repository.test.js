@@ -750,3 +750,17 @@ test('SQL D1 Repository: Edit belanja LPJ mengubah total UM & stok masuk kasir t
 
   await assert.rejects(() => repo.editBelanjaUM({ idLog, tanggal: '2026-12-16', namaProduk: 'Tuku', qty: 1, hargaBeli: 0 }), /Harga satuan/);
 });
+
+test('SQL D1 Repository: Revisi nota ber-diskon membagi diskon ke item (SUM rincian = total belanja, tanpa selisih Rp1.000)', async () => {
+  const repo = initDatabase(':memory:');
+  await repo.simpanMutasiStok({ tanggal: '2026-12-18', jenisMutasi: 'STOK_MASUK', items: [{ kode: 'SNK-001', qty: 20 }, { kode: 'JJN-002', qty: 20 }] });
+  const trx = await repo.simpanTransaksi({ tanggal: '2026-12-18', namaPelanggan: 'MBA TYA', items: [{ kode: 'SNK-001', qty: 3 }], metodeBayar: 'QRIS' });
+  const rev = await repo.revisiTransaksi({
+    idTrx: trx.idTrx, tanggal: '2026-12-18', namaPelanggan: 'MBA TYA',
+    items: [{ kode: 'SNK-001', qty: 6 }, { kode: 'JJN-002', qty: 2 }],
+    diskonPotongan: 1000, metodeBayar: 'QRIS'
+  });
+  const detail = await repo.ambilDetailTransaksi(trx.idTrx);
+  const sumDetail = detail.items.reduce((s, i) => s + i.subtotalJual, 0);
+  assert.equal(sumDetail, rev.hasil.totalBelanja);
+});
