@@ -7276,7 +7276,7 @@
         let runningSaldo = nominalUmVal;
         rows.push([
           '', 1, fmtTglExcel(um.tglMulai), 'Saldo', um.judulUm || um.judul || `UM Tahap ${sIdx + 1}`,
-          nominalUmVal, '', { t: 'n', v: runningSaldo, f: `F${dataStartRow}` }, ''
+          nominalUmVal, null, { t: 'n', v: runningSaldo, f: `F${dataStartRow}` }, ''
         ]);
 
         // Baris rincian belanja
@@ -7291,9 +7291,9 @@
             fmtTglExcel(it.tanggal),
             it.kategori || 'Persediaan',
             it.namaProduk || it.namaBarang || '-',
-            '',
+            null,
             total,
-            { t: 'n', v: runningSaldo, f: `H${prevR}+F${rNum}-G${rNum}` },
+            { t: 'n', v: runningSaldo, f: `H${prevR}+N(F${rNum})-N(G${rNum})` },
             ''
           ]);
         });
@@ -7369,7 +7369,7 @@
         for (let r = dataStartRow - 1; r < totalRow; r++) {
           for (let c = 1; c <= 8; c++) {
             const addr = XLSX.utils.encode_cell({ r, c });
-            if (!ws[addr]) ws[addr] = { v: '' };
+            if (!ws[addr]) ws[addr] = { t: 'z', v: '' };
             const isNum = c >= 5 && c <= 7;
             const isTot = r === totalRow - 1;
             ws[addr].s = {
