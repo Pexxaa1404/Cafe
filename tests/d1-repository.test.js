@@ -136,9 +136,11 @@ test('SQL D1 Repository: Uang Muka (UM) Mingguan vs Belanja Stok + Bahan Operasi
 
   const daftarUm = await repo.ambilDaftarUangMuka();
   assert.equal(daftarUm.length, 1);
-  assert.equal(daftarUm[0].realisasiBelanja, 550000);
-  assert.equal(daftarUm[0].selisihUm, -50000); // Kekurangan UM Rp 50.000 (Reimburse)
-  assert.equal(daftarUm[0].statusSelisih, 'KEKURANGAN_UM');
+  // STOK_MASUK kasir tidak boleh ikut masuk ke rincian / realisasi LPJ Uang Muka
+  assert.equal(daftarUm[0].realisasiBelanja, 0);
+  assert.equal(daftarUm[0].jumlahItemBelanja, 0);
+  assert.equal(daftarUm[0].selisihUm, 500000);
+  assert.equal(daftarUm[0].statusSelisih, 'PENGEMBALIAN_UM');
 
   // Transaksi QRIS oleh 2 orang di tanggal berbeda untuk uji Matriks QRIS & Rekonsiliasi 0 Selisih
   await repo.simpanTransaksi({

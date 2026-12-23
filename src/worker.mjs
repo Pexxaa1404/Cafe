@@ -110,11 +110,13 @@ export default {
         // Pembatasan akses per role di sisi server
         const allowedByRole = {
           PENGELOLA: new Set([
-            'ambilDataAwal', 'simpanTransaksi', 'batalkanTransaksi', 'lunasiPiutang',
+            'ambilDataAwal', 'simpanTransaksi', 'simpanOrderMeetingBesar', 'ambilDaftarMeeting',
+            'batalkanTransaksi', 'lunasiPiutang',
             'ambilTransaksiPerTanggal', 'ambilDetailTransaksi', 'revisiTransaksi',
             'simpanMutasiStok', 'tutupKasirSore', 'ambilKartuStokBulanan', 'simpanProdukBaruAtauEdit',
             'hapusProduk', 'aktifkanProduk', 'toggleSelaluTersedia',
             'ambilRiwayatPelanggan', 'simpanPelanggan', 'ambilLaporanRekap',
+            'simpanLampiranNota', 'ambilDaftarLampiranNota', 'hapusLampiranNota',
             'heartbeatPresence', 'keluarPresence', 'ambilRiwayatAktivitas'
           ]),
           KEUANGAN: new Set([
@@ -122,6 +124,7 @@ export default {
             'ambilTransaksiPerTanggal', 'ambilDetailTransaksi',
             'simpanUangMuka', 'hapusUangMuka', 'tambahBelanjaUM', 'editBelanjaUM', 'hapusBelanjaUM',
             'ambilDaftarUangMuka', 'ambilLaporanRekap', 'ambilRiwayatPelanggan',
+            'simpanLampiranNota', 'ambilDaftarLampiranNota', 'hapusLampiranNota',
             'heartbeatPresence', 'keluarPresence', 'ambilRiwayatAktivitas'
           ])
         };
@@ -207,6 +210,15 @@ export default {
             break;
           case 'ambilDaftarUangMuka':
             data = await repo.ambilDaftarUangMuka();
+            break;
+          case 'simpanLampiranNota':
+            data = await repo.simpanLampiranNota(payload);
+            break;
+          case 'ambilDaftarLampiranNota':
+            data = await repo.ambilDaftarLampiranNota();
+            break;
+          case 'hapusLampiranNota':
+            data = await repo.hapusLampiranNota(payload.id);
             break;
           case 'ambilLaporanRekap':
             data = await repo.ambilLaporanRekap(payload.tanggalMulai, payload.tanggalSelesai);

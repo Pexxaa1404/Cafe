@@ -1441,6 +1441,7 @@ function createRepository(db) {
       const masukMap = {};
       const rusakMap = {};
       for (const m of mutasiRows) {
+        if (m.jenis_mutasi === 'BELANJA_LPJ' || m.kode_produk === 'LPJ-UM' || m.kode_produk === 'UM-BELANJA') continue;
         const q = Number(m.total_qty) || 0;
         if (m.jenis_mutasi === 'STOK_MASUK' || m.jenis_mutasi === 'RESTOCK' || (m.jenis_mutasi === 'KOREKSI' && q > 0)) {
           masukMap[m.kode_produk] = (masukMap[m.kode_produk] || 0) + q;
@@ -1837,24 +1838,14 @@ function createRepository(db) {
       const hasil = [];
 
       for (const u of umRows) {
-        // Prioritaskan catatan belanja LPJ resmi (BELANJA_LPJ / LPJ-UM) agar tidak tercampur stok masuk menu harian kasir.
-        let rincianRows = await db.all(
+        // Rincian LPJ HANYA membaca catatan belanja LPJ resmi (BELANJA_LPJ / LPJ-UM), terpisah total dari stok masuk/penjualan kasir.
+        const rincianRows = await db.all(
           `SELECT id_log, tanggal, waktu, jenis_mutasi, kode_produk, nama_produk, kategori, vendor, qty, harga_beli_satuan, total_hpp, keterangan
            FROM mutasi_stok
            WHERE tanggal >= ? AND tanggal <= ? AND (jenis_mutasi = 'BELANJA_LPJ' OR kode_produk = 'LPJ-UM' OR id_log LIKE 'LPJ-%')
            ORDER BY tanggal ASC, id_log ASC`,
           [u.tgl_mulai_pakai, u.tgl_selesai_pakai]
         );
-        // Fallback ke STOK_MASUK/RESTOCK hanya jika belum ada catatan BELANJA_LPJ pada periode UM ini
-        if (rincianRows.length === 0) {
-          rincianRows = await db.all(
-            `SELECT id_log, tanggal, waktu, jenis_mutasi, kode_produk, nama_produk, kategori, vendor, qty, harga_beli_satuan, total_hpp, keterangan
-             FROM mutasi_stok
-             WHERE tanggal >= ? AND tanggal <= ? AND jenis_mutasi IN ('STOK_MASUK', 'RESTOCK')
-             ORDER BY tanggal ASC, waktu ASC`,
-            [u.tgl_mulai_pakai, u.tgl_selesai_pakai]
-          );
-        }
         const rincianBelanja = rincianRows.map(r => ({
           idLog: r.id_log,
           tanggal: r.tanggal,
@@ -2377,6 +2368,56 @@ function createRepository(db) {
           role: u.role
         }))
       };
+    },
+
+    async simpanLampiranNota(payload) {
+      const id = String(payload.id || `NOTA-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`).trim();
+      const tanggal = String(payload.tanggal || '').trim();
+      const keterangan = String(payload.keterangan || '').trim();
+      const nominal = Math.max(0, Math.round(Number(payload.nominal) || 0));
+      const isGabungan = payload.isGabungan ? 1 : 0;
+      const rincianGabungan = String(payload.rincianGabungan || '').trim();
+      const mimeType = String(payload.mimeType || 'image/jpeg').trim();
+      const dataUrl = String(payload.dataUrl || '').trim();
+      if (!tanggal) throw new Error('Tanggal nota wajib diisi.');
+      if (!dataUrl || !dataUrl.startsWith('data:image/')) {
+        throw new Error('Data foto nota tidak valid.');
+      }
+      if (dataUrl.length > 1_200_000) {
+        throw new Error('Ukuran foto terlalu besar setelah dikompres. Coba foto ulang dengan resolusi lebih kecil.');
+      }
+      await db.run(
+        `INSERT OR REPLACE INTO lampiran_nota (id, tanggal, keterangan, nominal, is_gabungan, rincian_gabungan, mime_type, data_url)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        [id, tanggal, keterangan, nominal, isGabungan, rincianGabungan, mimeType, dataUrl]
+      );
+      return { ok: true, id, tanggal, keterangan, nominal, isGabungan: !!isGabungan };
+    },
+
+    async ambilDaftarLampiranNota() {
+      const rows = await db.all(
+        `SELECT id, tanggal, keterangan, nominal, is_gabungan, rincian_gabungan, mime_type, data_url, created_at
+         FROM lampiran_nota
+         ORDER BY tanggal DESC, created_at DESC`
+      );
+      return rows.map(r => ({
+        id: r.id,
+        tanggal: r.tanggal,
+        keterangan: r.keterangan || '',
+        nominal: Number(r.nominal) || 0,
+        isGabungan: Boolean(r.is_gabungan),
+        rincianGabungan: r.rincian_gabungan || '',
+        mimeType: r.mime_type || 'image/jpeg',
+        dataUrl: r.data_url,
+        createdAt: r.created_at
+      }));
+    },
+
+    async hapusLampiranNota(idInput) {
+      const id = String(idInput || '').trim();
+      if (!id) throw new Error('ID foto nota tidak valid.');
+      await db.run('DELETE FROM lampiran_nota WHERE id = ?', [id]);
+      return { ok: true, id };
     }
   };
 }
